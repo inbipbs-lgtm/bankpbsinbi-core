@@ -1,11 +1,18 @@
 const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let sb = null;
+if (window.supabase) {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} else {
+  alert('Library Supabase gagal dimuat. Periksa koneksi internet lalu refresh!');
+}
 
 let profilAktif = null;
 const rp = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
 window.addEventListener('DOMContentLoaded', async () => {
+  if (!sb) return;
   const { data: { session } } = await sb.auth.getSession();
   if (session) {
     await muatProfilPegawai(session.user.id);
@@ -14,29 +21,40 @@ window.addEventListener('DOMContentLoaded', async () => {
 
 document.getElementById('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!sb) return alert('Koneksi Supabase belum siap!');
+  
   const btn = document.getElementById('btn-login');
   const msg = document.getElementById('login-msg');
   btn.textContent = 'Memverifikasi Kredensial...';
+  btn.disabled = true;
   msg.classList.add('hidden');
 
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-pass').value;
+  try {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-pass').value;
 
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) {
-    msg.textContent = 'Gagal masuk: ' + error.message;
-    msg.classList.remove('hidden');
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      msg.textContent = 'Gagal masuk: ' + error.message;
+      msg.classList.remove('hidden');
+      btn.textContent = 'Masuk ke Terminal Cabang';
+      btn.disabled = false;
+      return;
+    }
+    await muatProfilPegawai(data.user.id);
+  } catch (err) {
+    alert('Error: ' + err.message);
     btn.textContent = 'Masuk ke Terminal Cabang';
-    return;
+    btn.disabled = false;
   }
-  await muatProfilPegawai(data.user.id);
 });
 
 async function muatProfilPegawai(userId) {
   const { data, error } = await sb.from('pegawai').select('*').eq('id', userId).single();
   if (error || !data) {
-    alert('Akun auth ditemukan, tetapi data profil belum didaftarkan di tabel pegawai!');
+    alert('Login berhasil, tetapi UID (' + userId + ') belum didaftarkan di tabel pegawai!');
     await sb.auth.signOut();
+    location.reload();
     return;
   }
 
@@ -228,11 +246,3 @@ document.getElementById('form-ao').addEventListener('submit', async (e) => {
 });
 
 function tampilStruk(trx) {
-  document.getElementById('konten-struk').innerHTML = `
-    <div><strong>NO. REF :</strong> ${trx.kode_ref}</div>
-    <div><strong>JENIS   :</strong> ${trx.jenis}</div>
-    <div><strong>REKENING:</strong> ${trx.rek_asal || '-'}</div>
-    ${trx.rek_tujuan ? `<div><strong>TUJUAN  :</strong> ${trx.rek_tujuan}</div>` : ''}
-    <div><strong>NOMINAL :</strong> ${rp(trx.nominal)}</div>
-    <div><strong>STATUS  :</strong> ${trx.status}</div>
-
