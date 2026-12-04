@@ -1,1 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BANKPBSINBI — Core Banking System Syariah</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <img src="./logo-inbi.png" alt="Logo BANKPBSINBI" class="logo-main" />
+        <h1>BANKPBSINBI</h1>
+        <p>Sistem Inti Perbankan Syariah (Core Banking)</p>
+      </div>
+      <form id="form-login">
+        <div class="input-group">
+          <label>Email Korporat Pegawai</label>
+          <input type="email" id="login-email" placeholder="cs@bankpbsinbi.com" required />
+        </div>
+        <div class="input-group">
+          <label>Kata Sandi Sistem</label>
+          <input type="password" id="login-pass" placeholder="••••••••" required />
+        </div>
+        <button type="submit" id="btn-login" class="btn-primary full">Masuk ke Terminal Cabang</button>
+        <p id="login-msg" class="error-text hidden"></p>
+      </form>
+      <div class="login-footer">
+        <small>Akses Terbatas • Terminal Operasional Pegawai BANKPBSINBI</small>
+      </div>
+    </div>
+  </div>
 
+  <div id="app-screen" class="hidden">
+    <header class="navbar">
+      <div class="nav-brand">
+        <img src="./logo-inbi.png" alt="Logo" class="logo-nav" />
+        <div>
+          <div class="bank-title">BANKPBSINBI <span class="badge-syariah">LIVE CORE</span></div>
+          <div id="info-pegawai" class="pegawai-meta">Memuat sesi pegawai...</div>
+        </div>
+      </div>
+      <button onclick="prosesLogout()" class="btn-danger">Keluar</button>
+    </header>
+
+    <main class="main-grid">
+      <section class="stats-bar">
+        <div class="stat-box">
+          <span>Total Nasabah Aktif</span>
+          <strong id="stat-nasabah">0</strong>
+        </div>
+        <div class="stat-box">
+          <span>Dana Pihak Ketiga (DPK)</span>
+          <strong id="stat-dpk">Rp 0</strong>
+        </div>
+        <div class="stat-box">
+          <span>Antrean Otorisasi BM</span>
+          <strong id="stat-pending">0</strong>
+        </div>
+      </section>
+
+      <section id="modul-cs" class="card-modul border-tosca hidden">
+        <div class="modul-head">
+          <h2>Meja Customer Service — Pembukaan Rekening & CIF</h2>
+          <span class="role-tag">Petugas: CS</span>
+        </div>
+        <form id="form-cs" class="form-grid">
+          <input type="text" id="cs-nik" maxlength="16" placeholder="NIK KTP (16 Digit)" required />
+          <input type="text" id="cs-nama" placeholder="Nama Lengkap Sesuai KTP" required />
+          <input type="text" id="cs-ibu" placeholder="Nama Gadis Ibu Kandung" required />
+          <input type="text" id="cs-hp" placeholder="No. Handphone / WhatsApp" required />
+          <select id="cs-produk">
+            <option value="Tabungan Easy Wadiah|Wadiah Yad Dhamanah">Tabungan Easy Wadiah (Tanpa Biaya Admin)</option>
+            <option value="Tabungan Easy Mudharabah|Mudharabah Mutlaqah">Tabungan Easy Mudharabah (Bagi Hasil)</option>
+            <option value="Tabungan Haji Mabrur|Wadiah Yad Dhamanah">Tabungan Haji & Umrah INBI</option>
+            <option value="Giro Bisnis Syariah|Wadiah Yad Dhamanah">Giro Bisnis Syariah</option>
+          </select>
+          <input type="number" id="cs-setoran" min="50000" placeholder="Setoran Awal Minimal Rp 50.000" required />
+          <button type="submit" class="btn-primary full">Proses CIF & Buka Rekening</button>
+        </form>
+      </section>
+
+      <section id="modul-teller" class="card-modul border-gold hidden">
+        <div class="modul-head">
+          <h2>Meja Teller — Transaksi Tunai & Pemindahbukuan</h2>
+          <span class="role-tag gold">Petugas: TELLER</span>
+        </div>
+        <form id="form-teller" class="form-grid">
+          <select id="tl-jenis">
+            <option value="SETOR TUNAI">Setor Tunai ke Rekening</option>
+            <option value="TARIK TUNAI">Tarik Tunai (≥ Rp 10 Juta Wajib ACC BM)</option>
+            <option value="TRANSFER">Pemindahbukuan Antar Rekening</option>
+          </select>
+          <input type="text" id="tl-rek-asal" placeholder="No. Rekening Nasabah" required />
+          <input type="text" id="tl-rek-tujuan" placeholder="No. Rekening Tujuan (Khusus Transfer)" />
+          <input type="number" id="tl-nominal" min="10000" placeholder="Nominal Transaksi (Rp)" required />
+          <input type="text" id="tl-ket" placeholder="Berita / Keterangan Transaksi" class="full" />
+          <button type="submit" class="btn-gold full">Eksekusi Transaksi & Cetak Validasi</button>
+        </form>
+      </section>
+
+      <section id="modul-ao" class="card-modul border-green hidden">
+        <div class="modul-head">
+          <h2>Meja Account Officer — Pencairan Pembiayaan Syariah</h2>
+          <span class="role-tag green">Petugas: AO</span>
+        </div>
+        <form id="form-ao" class="form-grid">
+          <input type="text" id="ao-rek" placeholder="No. Rekening Pencairan Nasabah" required />
+          <select id="ao-akad">
+            <option value="Murabahah (Jual Beli)">Pembiayaan Murabahah (Jual Beli)</option>
+            <option value="Musyarakah (Kemitraan)">Pembiayaan Musyarakah (Bagi Hasil)</option>
+            <option value="Rahn (Gadai Emas)">Pembiayaan Rahn (Gadai Emas Syariah)</option>
+          </select>
+          <input type="number" id="ao-pokok" min="500000" placeholder="Plafon Pokok (Rp)" required />
+          <input type="number" id="ao-margin" min="0" placeholder="Margin / Nisbah Bank (Rp)" required />
+          <input type="number" id="ao-tenor" min="1" max="60" value="12" placeholder="Tenor (Bulan)" required />
+          <button type="submit" class="btn-green full">Realisasi & Cairkan Dana</button>
+        </form>
+      </section>
+
+      <section id="modul-bm" class="card-modul border-purple hidden">
+        <div class="modul-head">
+          <h2>Otorisasi Branch Manager (Approval Limit)</h2>
+          <span class="role-tag purple">Petugas: BM</span>
+        </div>
+        <div id="daftar-otorisasi">Memeriksa antrean otorisasi...</div>
+      </section>
+
+      <section class="card-modul">
+        <div class="modul-head">
+          <h3>Database Rekening Nasabah (Live Sync)</h3>
+          <button onclick="muatSemuaData()" class="btn-outline">Segarkan Manual</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Rekening</th>
+                <th>Nama Nasabah</th>
+                <th>Produk & Akad</th>
+                <th>Saldo Efektif</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rekening"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card-modul">
+        <div class="modul-head">
+          <h3>Log Mutasi Transaksi Cabang</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode Ref</th>
+                <th>Jenis</th>
+                <th>Rekening</th>
+                <th>Nominal</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-transaksi"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-struk" class="modal-overlay hidden">
+    <div class="struk-paper">
+      <img src="./logo-inbi.png" alt="Logo" class="logo-struk" />
+      <h4>PT BANKPBSINBI SYARIAH</h4>
+      <small>BUKTI VALIDASI TRANSAKSI CABANG</small>
+      <hr />
+      <div id="konten-struk" class="struk-body"></div>
+      <hr />
+      <small>Simpan resi ini sebagai bukti transaksi yang sah.</small>
+      <div class="struk-actions">
+        <button onclick="window.print()" class="btn-primary">Cetak Resi</button>
+        <button onclick="tutupStruk()" class="btn-outline">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://jsdelivr.net"></script>
+  <script src="./app.js"></script>
+</body>
+  </html>
