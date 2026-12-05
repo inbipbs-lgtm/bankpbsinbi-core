@@ -236,8 +236,36 @@ document.getElementById('form-ao').addEventListener('submit', async (e) => {
 
     const listAsal = await dbQuery(`rekening?no_rek=eq.${noRek}&select=*`);
     if (!listAsal.length) return alert('Rekening pencairan tidak ditemukan!');
-
-    await dbQuery('pembiayaan', 'POST', {
-      no_akad: 'AKD-' + Date.now().toString().slice(-6),
-      no_rek: noRek, akad, pokok, margin, tenor
     });
+    await dbQuery(`rekening?no_rek=eq.${noRek}`, 'PATCH', { saldo: Number(listAsal[0].saldo) + pokok });
+
+    const trx = {
+      kode_ref: 'AO-' + Date.now().toString().slice(-6),
+      jenis: 'PENCAIRAN ' + akad.toUpperCase(),
+      rek_asal: noRek, nominal: pokok,
+      keterangan: `Tenor ${tenor} bln | Margin ${rp(margin)}`,
+      status: 'BERHASIL', petugas: profilAktif.nama
+    };
+    await dbQuery('transaksi', 'POST', trx);
+    e.target.reset();
+    tampilStruk(trx);
+    muatSemuaData();
+  } catch (err) { alert('Gagal: ' + err.message); }
+});
+
+function tampilStruk(trx) {
+  document.getElementById('konten-struk').innerHTML = `
+    <div><strong>NO. REF :</strong> ${trx.kode_ref}</div>
+    <div><strong>JENIS   :</strong> ${trx.jenis}</div>
+    <div><strong>REKENING:</strong> ${trx.rek_asal || '-'}</div>
+    ${trx.rek_tujuan ? `<div><strong>TUJUAN  :</strong> ${trx.rek_tujuan}</div>` : ''}
+    <div><strong>NOMINAL :</strong> ${rp(trx.nominal)}</div>
+    <div><strong>STATUS  :</strong> ${trx.status}</div>
+    <div><strong>PETUGAS :</strong> ${trx.petugas}</div>
+  `;
+  document.getElementById('modal-struk').classList.remove('hidden');
+}
+
+function tutupStruk() {
+  document.getElementById('modal-struk').classList.add('hidden');
+}
