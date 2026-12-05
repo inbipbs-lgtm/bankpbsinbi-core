@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BANKPBSINBI — Core Banking System Syariah</title>
+  <title>BANKPBSINBI — Core Banking Syariah</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div id="login-screen" class="login-wrapper">
     <div class="login-card">
       <div class="login-header">
-        <img src="./logo-inbi.png" alt="Logo BANKPBSINBI" class="logo-main" />
+        <img src="./logo-inbi.png" alt="Logo" class="logo-main" />
         <h1>BANKPBSINBI</h1>
         <p>Sistem Inti Perbankan Syariah (Core Banking)</p>
       </div>
@@ -26,9 +26,6 @@
         <button type="submit" id="btn-login" class="btn-primary full">Masuk ke Terminal Cabang</button>
         <p id="login-msg" class="error-text hidden"></p>
       </form>
-      <div class="login-footer">
-        <small>Akses Terbatas • Terminal Operasional Pegawai BANKPBSINBI</small>
-      </div>
     </div>
   </div>
 
@@ -38,154 +35,144 @@
         <img src="./logo-inbi.png" alt="Logo" class="logo-nav" />
         <div>
           <div class="bank-title">BANKPBSINBI <span class="badge-syariah">LIVE CORE</span></div>
-          <div id="info-pegawai" class="pegawai-meta">Memuat sesi pegawai...</div>
+          <div id="info-pegawai" class="pegawai-meta">Memuat sesi...</div>
         </div>
       </div>
-      <button onclick="prosesLogout()" class="btn-danger">Keluar</button>
+      <button onclick="location.reload()" class="btn-danger">Keluar</button>
     </header>
 
     <main class="main-grid">
       <section class="stats-bar">
-        <div class="stat-box">
-          <span>Total Nasabah Aktif</span>
-          <strong id="stat-nasabah">0</strong>
-        </div>
-        <div class="stat-box">
-          <span>Dana Pihak Ketiga (DPK)</span>
-          <strong id="stat-dpk">Rp 0</strong>
-        </div>
-        <div class="stat-box">
-          <span>Antrean Otorisasi BM</span>
-          <strong id="stat-pending">0</strong>
-        </div>
+        <div class="stat-box"><span>Total Nasabah</span><strong id="stat-nasabah">0</strong></div>
+        <div class="stat-box"><span>Total DPK</span><strong id="stat-dpk">Rp 0</strong></div>
+        <div class="stat-box"><span>Antrean BM</span><strong id="stat-pending">0</strong></div>
       </section>
 
       <section id="modul-cs" class="card-modul border-tosca hidden">
-        <div class="modul-head">
-          <h2>Meja Customer Service — Pembukaan Rekening & CIF</h2>
-          <span class="role-tag">Petugas: CS</span>
-        </div>
+        <div class="modul-head"><h2>Meja Customer Service — Buka Rekening</h2><span class="role-tag">CS</span></div>
         <form id="form-cs" class="form-grid">
           <input type="text" id="cs-nik" maxlength="16" placeholder="NIK KTP (16 Digit)" required />
-          <input type="text" id="cs-nama" placeholder="Nama Lengkap Sesuai KTP" required />
-          <input type="text" id="cs-ibu" placeholder="Nama Gadis Ibu Kandung" required />
-          <input type="text" id="cs-hp" placeholder="No. Handphone / WhatsApp" required />
+          <input type="text" id="cs-nama" placeholder="Nama Lengkap Nasabah" required />
+          <input type="text" id="cs-ibu" placeholder="Nama Ibu Kandung" required />
+          <input type="text" id="cs-hp" placeholder="No. HP / WA" required />
           <select id="cs-produk">
-            <option value="Tabungan Easy Wadiah|Wadiah Yad Dhamanah">Tabungan Easy Wadiah (Tanpa Biaya Admin)</option>
-            <option value="Tabungan Easy Mudharabah|Mudharabah Mutlaqah">Tabungan Easy Mudharabah (Bagi Hasil)</option>
-            <option value="Tabungan Haji Mabrur|Wadiah Yad Dhamanah">Tabungan Haji & Umrah INBI</option>
-            <option value="Giro Bisnis Syariah|Wadiah Yad Dhamanah">Giro Bisnis Syariah</option>
+            <option value="Tabungan Easy Wadiah|Wadiah Yad Dhamanah">Tabungan Easy Wadiah</option>
+            <option value="Tabungan Easy Mudharabah|Mudharabah Mutlaqah">Tabungan Easy Mudharabah</option>
+            <option value="Tabungan Haji Mabrur|Wadiah Yad Dhamanah">Tabungan Haji INBI</option>
           </select>
-          <input type="number" id="cs-setoran" min="50000" placeholder="Setoran Awal Minimal Rp 50.000" required />
+          <input type="number" id="cs-setoran" min="50000" placeholder="Setoran Awal (Min Rp 50.000)" required />
           <button type="submit" class="btn-primary full">Proses CIF & Buka Rekening</button>
         </form>
       </section>
 
       <section id="modul-teller" class="card-modul border-gold hidden">
-        <div class="modul-head">
-          <h2>Meja Teller — Transaksi Tunai & Pemindahbukuan</h2>
-          <span class="role-tag gold">Petugas: TELLER</span>
-        </div>
+        <div class="modul-head"><h2>Meja Teller — Transaksi Kas</h2><span class="role-tag gold">TELLER</span></div>
         <form id="form-teller" class="form-grid">
           <select id="tl-jenis">
-            <option value="SETOR TUNAI">Setor Tunai ke Rekening</option>
-            <option value="TARIK TUNAI">Tarik Tunai (≥ Rp 10 Juta Wajib ACC BM)</option>
-            <option value="TRANSFER">Pemindahbukuan Antar Rekening</option>
+            <option value="SETOR TUNAI">Setor Tunai</option>
+            <option value="TARIK TUNAI">Tarik Tunai (≥ 10 Juta ACC BM)</option>
+            <option value="TRANSFER">Transfer Antar Rekening</option>
           </select>
           <input type="text" id="tl-rek-asal" placeholder="No. Rekening Nasabah" required />
-          <input type="text" id="tl-rek-tujuan" placeholder="No. Rekening Tujuan (Khusus Transfer)" />
-          <input type="number" id="tl-nominal" min="10000" placeholder="Nominal Transaksi (Rp)" required />
-          <input type="text" id="tl-ket" placeholder="Berita / Keterangan Transaksi" class="full" />
-          <button type="submit" class="btn-gold full">Eksekusi Transaksi & Cetak Validasi</button>
+          <input type="text" id="tl-rek-tujuan" placeholder="No. Rekening Tujuan (Jika Transfer)" />
+          <input type="number" id="tl-nominal" min="10000" placeholder="Nominal (Rp)" required />
+          <input type="text" id="tl-ket" placeholder="Keterangan" class="full" />
+          <button type="submit" class="btn-gold full">Eksekusi Transaksi</button>
         </form>
       </section>
 
       <section id="modul-ao" class="card-modul border-green hidden">
-        <div class="modul-head">
-          <h2>Meja Account Officer — Pencairan Pembiayaan Syariah</h2>
-          <span class="role-tag green">Petugas: AO</span>
-        </div>
+        <div class="modul-head"><h2>Meja Account Officer — Pembiayaan</h2><span class="role-tag green">AO</span></div>
         <form id="form-ao" class="form-grid">
-          <input type="text" id="ao-rek" placeholder="No. Rekening Pencairan Nasabah" required />
+          <input type="text" id="ao-rek" placeholder="No. Rekening Pencairan" required />
           <select id="ao-akad">
-            <option value="Murabahah (Jual Beli)">Pembiayaan Murabahah (Jual Beli)</option>
-            <option value="Musyarakah (Kemitraan)">Pembiayaan Musyarakah (Bagi Hasil)</option>
-            <option value="Rahn (Gadai Emas)">Pembiayaan Rahn (Gadai Emas Syariah)</option>
+            <option value="Murabahah">Murabahah (Jual Beli)</option>
+            <option value="Musyarakah">Musyarakah (Bagi Hasil)</option>
+            <option value="Rahn">Rahn (Gadai Emas)</option>
           </select>
           <input type="number" id="ao-pokok" min="500000" placeholder="Plafon Pokok (Rp)" required />
-          <input type="number" id="ao-margin" min="0" placeholder="Margin / Nisbah Bank (Rp)" required />
-          <input type="number" id="ao-tenor" min="1" max="60" value="12" placeholder="Tenor (Bulan)" required />
-          <button type="submit" class="btn-green full">Realisasi & Cairkan Dana</button>
+          <input type="number" id="ao-margin" min="0" placeholder="Margin Bank (Rp)" required />
+          <input type="number" id="ao-tenor" value="12" placeholder="Tenor (Bulan)" required />
+          <button type="submit" class="btn-green full">Cairkan Pembiayaan</button>
         </form>
       </section>
 
       <section id="modul-bm" class="card-modul border-purple hidden">
-        <div class="modul-head">
-          <h2>Otorisasi Branch Manager (Approval Limit)</h2>
-          <span class="role-tag purple">Petugas: BM</span>
-        </div>
-        <div id="daftar-otorisasi">Memeriksa antrean otorisasi...</div>
+        <div class="modul-head"><h2>Otorisasi Branch Manager</h2><span class="role-tag purple">BM</span></div>
+        <div id="daftar-otorisasi">Memeriksa antrean...</div>
       </section>
 
       <section class="card-modul">
-        <div class="modul-head">
-          <h3>Database Rekening Nasabah (Live Sync)</h3>
-          <button onclick="muatSemuaData()" class="btn-outline">Segarkan Manual</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>No. Rekening</th>
-                <th>Nama Nasabah</th>
-                <th>Produk & Akad</th>
-                <th>Saldo Efektif</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-rekening"></tbody>
-          </table>
-        </div>
+        <div class="modul-head"><h3>Database Rekening Nasabah</h3><button onclick="muatData()" class="btn-outline">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>No. Rek</th><th>Nama</th><th>Produk</th><th>Saldo</th></tr></thead><tbody id="tbody-rekening"></tbody></table></div>
       </section>
 
       <section class="card-modul">
-        <div class="modul-head">
-          <h3>Log Mutasi Transaksi Cabang</h3>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kode Ref</th>
-                <th>Jenis</th>
-                <th>Rekening</th>
-                <th>Nominal</th>
-                <th>Status</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-transaksi"></tbody>
-          </table>
-        </div>
+        <div class="modul-head"><h3>Log Transaksi Cabang</h3></div>
+        <div class="table-wrap"><table><thead><tr><th>Ref</th><th>Jenis</th><th>Rekening</th><th>Nominal</th><th>Status</th><th>Resi</th></tr></thead><tbody id="tbody-transaksi"></tbody></table></div>
       </section>
     </main>
   </div>
 
   <div id="modal-struk" class="modal-overlay hidden">
     <div class="struk-paper">
-      <img src="./logo-inbi.png" alt="Logo" class="logo-struk" />
-      <h4>PT BANKPBSINBI SYARIAH</h4>
-      <small>BUKTI VALIDASI TRANSAKSI CABANG</small>
-      <hr />
-      <div id="konten-struk" class="struk-body"></div>
-      <hr />
-      <small>Simpan resi ini sebagai bukti transaksi yang sah.</small>
-      <div class="struk-actions">
-        <button onclick="window.print()" class="btn-primary">Cetak Resi</button>
-        <button onclick="tutupStruk()" class="btn-outline">Tutup</button>
-      </div>
+      <h4>PT BANKPBSINBI SYARIAH</h4><small>BUKTI VALIDASI TRANSAKSI</small><hr />
+      <div id="konten-struk" class="struk-body"></div><hr />
+      <div class="struk-actions"><button onclick="window.print()" class="btn-primary">Cetak</button><button onclick="document.getElementById('modal-struk').classList.add('hidden')" class="btn-outline">Tutup</button></div>
     </div>
   </div>
-    <script src="./app.js?v=5"></script>
-</body>
-</html>
+
+  <script>
+    const SB_URL = 'https://' + 'oybnzwswrnmgqqxawbtp.supabase.co';
+    const SB_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
+    let profil = null, token = null;
+    const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    async function db(ep, method = 'GET', body = null) {
+      const res = await fetch(`${SB_URL}/rest/v1/${ep}`, {
+        method,
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + (token || SB_KEY), 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+        body: body ? JSON.stringify(body) : null
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.message || 'Error DB');
+      return d;
+    }
+
+    document.getElementById('form-login').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login'), msg = document.getElementById('login-msg');
+      btn.textContent = 'Memverifikasi...'; msg.classList.add('hidden');
+      try {
+        const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST', headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-pass').value })
+        });
+        const auth = await res.json();
+        if (!res.ok) throw new Error(auth.error_description || auth.msg || 'Email/Sandi salah');
+        token = auth.access_token;
+        const pg = await db(`pegawai?id=eq.${auth.user.id}&select=*`);
+        if (!pg.length) throw new Error('UID belum terdaftar di tabel pegawai!');
+        profil = pg[0];
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        document.getElementById('info-pegawai').textContent = `${profil.nama} (${profil.jabatan}) • NIP: ${profil.nip}`;
+        const j = profil.jabatan.toUpperCase();
+        if (j === 'CS' || j === 'BM') document.getElementById('modul-cs').classList.remove('hidden');
+        if (j === 'TELLER' || j === 'BM') document.getElementById('modul-teller').classList.remove('hidden');
+        if (j === 'AO' || j === 'BM') document.getElementById('modul-ao').classList.remove('hidden');
+        if (j === 'BM') document.getElementById('modul-bm').classList.remove('hidden');
+        muatData(); setInterval(muatData, 3000);
+      } catch (err) {
+        msg.textContent = err.message; msg.classList.remove('hidden'); btn.textContent = 'Masuk ke Terminal Cabang';
+      }
+    };
+
+    async function muatData() {
+      const rek = await db('rekening?select=*&order=created_at.desc');
+      const trx = await db('transaksi?select=*&order=created_at.desc&limit=15');
+      document.getElementById('stat-nasabah').textContent = rek.length;
+      document.getElementById('stat-dpk').textContent = rp(rek.reduce((a, b) => a + Number(b.saldo), 0));
+      document.getElementById('tbody-rekening').innerHTML = rek.map(r => `<tr><td><b>${r.no_rek}</b></td><td>${r.nama_nasabah}</td><td>${r.produk}</td><td><b>${rp(r.saldo)}</b></td></tr>`).join('');
+      const pend = trx.filter(t => t.status === 'PENDING_BM');
+      document.getElementById('stat-pending').textContent = pend.length;
