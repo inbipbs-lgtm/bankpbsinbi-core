@@ -1,15 +1,27 @@
-const SUPABASE_URL = 'https://supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
+const SB_URL = 'https://' + 'oybnzwswrnmgqqxawbtp.supabase.co';
+const SB_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let profilAktif = null;
+let tokenAktif = null;
 const rp = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
 
-window.addEventListener('DOMContentLoaded', async () => {
-  const { data: { session } } = await sb.auth.getSession();
-  if (session) await muatProfilPegawai(session.user.id);
-});
+// Fungsi bantu akses database Supabase langsung
+async function dbQuery(endpoint, method = 'GET', body = null) {
+  const headers = {
+    'apikey': SB_KEY,
+    'Authorization': 'Bearer ' + (tokenAktif || SB_KEY),
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation'
+  };
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(`${SB_URL}/rest/v1/${endpoint}`, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Gagal akses database');
+  return data;
+}
 
+// 1. PROSES LOGIN PEGAWAI
 document.getElementById('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('btn-login');
@@ -18,53 +30,63 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
   btn.disabled = true;
   msg.classList.add('hidden');
 
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-pass').value;
+  try {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-pass').value;
 
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) {
-    msg.textContent = 'Gagal masuk: ' + error.message;
+    const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const authData = await res.json();
+
+    if (!res.ok) {
+      throw new Error(authData.error_description || authData.msg || 'Email atau sandi salah');
+    }
+
+    tokenAktif = authData.access_token;
+    const listPegawai = await dbQuery(`pegawai?id=eq.${authData.user.id}&select=*`);
+    
+    if (!listPegawai || listPegawai.length === 0) {
+      throw new Error(`Akun valid, tapi UID (${authData.user.id}) belum dimasukkan ke tabel pegawai!`);
+    }
+
+    profilAktif = listPegawai[0];
+    masukKeDashboard();
+  } catch (err) {
+    msg.textContent = err.message;
     msg.classList.remove('hidden');
     btn.textContent = 'Masuk ke Terminal Cabang';
     btn.disabled = false;
-    return;
   }
-  await muatProfilPegawai(data.user.id);
 });
 
-async function muatProfilPegawai(userId) {
-  const { data, error } = await sb.from('pegawai').select('*').eq('id', userId).single();
-  if (error || !data) {
-    alert('UID (' + userId + ') belum didaftarkan di tabel pegawai!');
-    await sb.auth.signOut();
-    location.reload();
-    return;
-  }
-
-  profilAktif = data;
+function masukKeDashboard() {
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('app-screen').classList.remove('hidden');
-  document.getElementById('info-pegawai').textContent = `${data.nama} (${data.jabatan}) • NIP: ${data.nip}`;
+  document.getElementById('info-pegawai').textContent = `${profilAktif.nama} (${profilAktif.jabatan}) • NIP: ${profilAktif.nip}`;
 
-  if (data.jabatan === 'CS' || data.jabatan === 'BM') document.getElementById('modul-cs').classList.remove('hidden');
-  if (data.jabatan === 'TELLER' || data.jabatan === 'BM') document.getElementById('modul-teller').classList.remove('hidden');
-  if (data.jabatan === 'AO' || data.jabatan === 'BM') document.getElementById('modul-ao').classList.remove('hidden');
-  if (data.jabatan === 'BM') document.getElementById('modul-bm').classList.remove('hidden');
+  const jab = profilAktif.jabatan.toUpperCase();
+  if (jab === 'CS' || jab === 'BM') document.getElementById('modul-cs').classList.remove('hidden');
+  if (jab === 'TELLER' || jab === 'BM') document.getElementById('modul-teller').classList.remove('hidden');
+  if (jab === 'AO' || jab === 'BM') document.getElementById('modul-ao').classList.remove('hidden');
+  if (jab === 'BM') document.getElementById('modul-bm').classList.remove('hidden');
 
-  await muatSemuaData();
+  muatSemuaData();
   setInterval(muatSemuaData, 3000);
 }
 
-async function prosesLogout() {
-  await sb.auth.signOut();
+function prosesLogout() {
   location.reload();
 }
 
+// 2. MUAT DATA REAL-TIME
 async function muatSemuaData() {
-  const { data: listRek } = await sb.from('rekening').select('*').order('created_at', { ascending: false });
-  const { data: listTrx } = await sb.from('transaksi').select('*').order('created_at', { ascending: false }).limit(15);
+  try {
+    const listRek = await dbQuery('rekening?select=*&order=created_at.desc');
+    const listTrx = await dbQuery('transaksi?select=*&order=created_at.desc&limit=15');
 
-  if (listRek) {
     document.getElementById('stat-nasabah').textContent = listRek.length;
     const totalDpk = listRek.reduce((acc, item) => acc + Number(item.saldo), 0);
     document.getElementById('stat-dpk').textContent = rp(totalDpk);
@@ -78,9 +100,7 @@ async function muatSemuaData() {
         <td>${r.status}</td>
       </tr>
     `).join('');
-  }
 
-  if (listTrx) {
     const pending = listTrx.filter(t => t.status === 'PENDING_BM');
     document.getElementById('stat-pending').textContent = pending.length;
 
@@ -103,135 +123,121 @@ async function muatSemuaData() {
         <td><button onclick='tampilStruk(${JSON.stringify(t)})' class="btn-outline">Resi</button></td>
       </tr>
     `).join('');
+  } catch (e) {
+    console.error(e);
   }
 }
 
+// 3. CUSTOMER SERVICE
 document.getElementById('form-cs').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const [produk, akad] = document.getElementById('cs-produk').value.split('|');
-  const setoran = Number(document.getElementById('cs-setoran').value);
-  const noRek = '710' + Math.floor(1000000 + Math.random() * 9000000);
+  try {
+    const [produk, akad] = document.getElementById('cs-produk').value.split('|');
+    const setoran = Number(document.getElementById('cs-setoran').value);
+    const noRek = '710' + Math.floor(1000000 + Math.random() * 9000000);
 
-  const { error } = await sb.from('rekening').insert([{
-    no_rek: noRek,
-    nik: document.getElementById('cs-nik').value,
-    nama_nasabah: document.getElementById('cs-nama').value,
-    ibu_kandung: document.getElementById('cs-ibu').value,
-    no_hp: document.getElementById('cs-hp').value,
-    produk, akad, saldo: setoran
-  }]);
+    await dbQuery('rekening', 'POST', {
+      no_rek: noRek,
+      nik: document.getElementById('cs-nik').value,
+      nama_nasabah: document.getElementById('cs-nama').value,
+      ibu_kandung: document.getElementById('cs-ibu').value,
+      no_hp: document.getElementById('cs-hp').value,
+      produk, akad, saldo: setoran
+    });
 
-  if (error) return alert('Gagal buka rekening: ' + error.message);
-
-  const trx = {
-    kode_ref: 'CS-' + Date.now().toString().slice(-6),
-    jenis: 'PEMBUKAAN REKENING',
-    rek_asal: noRek,
-    nominal: setoran,
-    keterangan: `Setoran awal ${produk}`,
-    status: 'BERHASIL',
-    petugas: profilAktif.nama
-  };
-  await sb.from('transaksi').insert([trx]);
-  e.target.reset();
-  tampilStruk(trx);
-  await muatSemuaData();
+    const trx = {
+      kode_ref: 'CS-' + Date.now().toString().slice(-6),
+      jenis: 'PEMBUKAAN REKENING',
+      rek_asal: noRek, nominal: setoran,
+      keterangan: `Setoran awal ${produk}`,
+      status: 'BERHASIL', petugas: profilAktif.nama
+    };
+    await dbQuery('transaksi', 'POST', trx);
+    e.target.reset();
+    tampilStruk(trx);
+    muatSemuaData();
+  } catch (err) { alert('Gagal: ' + err.message); }
 });
 
+// 4. TELLER
 document.getElementById('form-teller').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const jenis = document.getElementById('tl-jenis').value;
-  const rekAsal = document.getElementById('tl-rek-asal').value.trim();
-  const rekTujuan = document.getElementById('tl-rek-tujuan').value.trim();
-  const nominal = Number(document.getElementById('tl-nominal').value);
-  const ket = document.getElementById('tl-ket').value;
+  try {
+    const jenis = document.getElementById('tl-jenis').value;
+    const rekAsal = document.getElementById('tl-rek-asal').value.trim();
+    const rekTujuan = document.getElementById('tl-rek-tujuan').value.trim();
+    const nominal = Number(document.getElementById('tl-nominal').value);
+    const ket = document.getElementById('tl-ket').value;
 
-  const { data: nasabah } = await sb.from('rekening').select('*').eq('no_rek', rekAsal).single();
-  if (!nasabah) return alert('Nomor rekening asal tidak ditemukan!');
+    const listAsal = await dbQuery(`rekening?no_rek=eq.${rekAsal}&select=*`);
+    if (!listAsal.length) return alert('Nomor rekening asal tidak ditemukan!');
+    const nasabah = listAsal[0];
 
-  if (jenis === 'TARIK TUNAI' && nominal >= 10000000) {
-    if (nasabah.saldo < nominal) return alert('Saldo nasabah tidak mencukupi!');
-    await sb.from('transaksi').insert([{
+    if (jenis === 'TARIK TUNAI' && nominal >= 10000000) {
+      if (Number(nasabah.saldo) < nominal) return alert('Saldo nasabah tidak mencukupi!');
+      await dbQuery('transaksi', 'POST', {
+        kode_ref: 'TL-' + Date.now().toString().slice(-6),
+        jenis, rek_asal: rekAsal, nominal, keterangan: ket,
+        status: 'PENDING_BM', petugas: profilAktif.nama
+      });
+      alert('Nominal >= Rp 10 Juta masuk ke antrean otorisasi Branch Manager!');
+      e.target.reset();
+      return muatSemuaData();
+    }
+
+    let saldoBaru = Number(nasabah.saldo);
+    if (jenis === 'SETOR TUNAI') saldoBaru += nominal;
+    else if (jenis === 'TARIK TUNAI') {
+      if (saldoBaru < nominal) return alert('Saldo tidak cukup!');
+      saldoBaru -= nominal;
+    } else if (jenis === 'TRANSFER') {
+      if (!rekTujuan) return alert('Masukkan rekening tujuan!');
+      const listTuj = await dbQuery(`rekening?no_rek=eq.${rekTujuan}&select=*`);
+      if (!listTuj.length) return alert('Rekening tujuan tidak ditemukan!');
+      if (saldoBaru < nominal) return alert('Saldo pengirim tidak cukup!');
+      saldoBaru -= nominal;
+      await dbQuery(`rekening?no_rek=eq.${rekTujuan}`, 'PATCH', { saldo: Number(listTuj[0].saldo) + nominal });
+    }
+
+    await dbQuery(`rekening?no_rek=eq.${rekAsal}`, 'PATCH', { saldo: saldoBaru });
+    const trx = {
       kode_ref: 'TL-' + Date.now().toString().slice(-6),
-      jenis, rek_asal: rekAsal, nominal, keterangan: ket,
-      status: 'PENDING_BM', petugas: profilAktif.nama
-    }]);
-    alert('Nominal >= Rp 10.000.000 masuk ke antrean otorisasi Branch Manager!');
+      jenis, rek_asal: rekAsal, rek_tujuan: rekTujuan || null,
+      nominal, keterangan: ket, status: 'BERHASIL', petugas: profilAktif.nama
+    };
+    await dbQuery('transaksi', 'POST', trx);
     e.target.reset();
-    return muatSemuaData();
-  }
-
-  let saldoBaru = Number(nasabah.saldo);
-  if (jenis === 'SETOR TUNAI') {
-    saldoBaru += nominal;
-  } else if (jenis === 'TARIK TUNAI') {
-    if (saldoBaru < nominal) return alert('Saldo tidak cukup!');
-    saldoBaru -= nominal;
-  } else if (jenis === 'TRANSFER') {
-    if (!rekTujuan) return alert('Masukkan rekening tujuan!');
-    const { data: tujuan } = await sb.from('rekening').select('*').eq('no_rek', rekTujuan).single();
-    if (!tujuan) return alert('Rekening tujuan tidak ditemukan!');
-    if (saldoBaru < nominal) return alert('Saldo pengirim tidak cukup!');
-    saldoBaru -= nominal;
-    await sb.from('rekening').update({ saldo: Number(tujuan.saldo) + nominal }).eq('no_rek', rekTujuan);
-  }
-
-  await sb.from('rekening').update({ saldo: saldoBaru }).eq('no_rek', rekAsal);
-  const trx = {
-    kode_ref: 'TL-' + Date.now().toString().slice(-6),
-    jenis, rek_asal: rekAsal, rek_tujuan: rekTujuan || null,
-    nominal, keterangan: ket, status: 'BERHASIL', petugas: profilAktif.nama
-  };
-  await sb.from('transaksi').insert([trx]);
-  e.target.reset();
-  tampilStruk(trx);
-  await muatSemuaData();
+    tampilStruk(trx);
+    muatSemuaData();
+  } catch (err) { alert('Gagal: ' + err.message); }
 });
 
+// 5. OTORISASI BM
 async function accTransaksi(idTrx, noRek, nominal) {
-  const { data: nasabah } = await sb.from('rekening').select('*').eq('no_rek', noRek).single();
-  if (!nasabah || nasabah.saldo < nominal) return alert('Saldo nasabah tidak mencukupi!');
-
-  await sb.from('rekening').update({ saldo: Number(nasabah.saldo) - nominal }).eq('no_rek', noRek);
-  await sb.from('transaksi').update({ status: 'BERHASIL' }).eq('id', idTrx);
-  alert('Transaksi berhasil diotorisasi!');
-  await muatSemuaData();
+  try {
+    const listAsal = await dbQuery(`rekening?no_rek=eq.${noRek}&select=*`);
+    if (!listAsal.length || Number(listAsal[0].saldo) < nominal) return alert('Saldo tidak cukup!');
+    await dbQuery(`rekening?no_rek=eq.${noRek}`, 'PATCH', { saldo: Number(listAsal[0].saldo) - nominal });
+    await dbQuery(`transaksi?id=eq.${idTrx}`, 'PATCH', { status: 'BERHASIL' });
+    alert('Transaksi berhasil diotorisasi!');
+    muatSemuaData();
+  } catch (err) { alert('Gagal ACC: ' + err.message); }
 }
 
+// 6. ACCOUNT OFFICER
 document.getElementById('form-ao').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const noRek = document.getElementById('ao-rek').value.trim();
-  const akad = document.getElementById('ao-akad').value;
-  const pokok = Number(document.getElementById('ao-pokok').value);
-  const margin = Number(document.getElementById('ao-margin').value);
-  const tenor = Number(document.getElementById('ao-tenor').value);
+  try {
+    const noRek = document.getElementById('ao-rek').value.trim();
+    const akad = document.getElementById('ao-akad').value;
+    const pokok = Number(document.getElementById('ao-pokok').value);
+    const margin = Number(document.getElementById('ao-margin').value);
+    const tenor = Number(document.getElementById('ao-tenor').value);
 
-  const { data: nasabah } = await sb.from('rekening').select('*').eq('no_rek', noRek).single();
-  if (!nasabah) return alert('Rekening pencairan tidak ditemukan!');
+    const listAsal = await dbQuery(`rekening?no_rek=eq.${noRek}&select=*`);
+    if (!listAsal.length) return alert('Rekening pencairan tidak ditemukan!');
 
-  await sb.from('pembiayaan').insert([{
-    no_akad: 'AKD-' + Date.now().toString().slice(-6),
-    no_rek: noRek, akad, pokok, margin, tenor
-  }]);
-
-  await sb.from('rekening').update({ saldo: Number(nasabah.saldo) + pokok }).eq('no_rek', noRek);
-  const trx = {
-    kode_ref: 'AO-' + Date.now().toString().slice(-6),
-    jenis: 'PENCAIRAN ' + akad.toUpperCase(),
-    rek_asal: noRek, nominal: pokok,
-    keterangan: `Tenor ${tenor} bln | Margin ${rp(margin)}`,
-    status: 'BERHASIL', petugas: profilAktif.nama
-  };
-  await sb.from('transaksi').insert([trx]);
-  e.target.reset();
-  tampilStruk(trx);
-  await muatSemuaData();
-});
-
-function tampilStruk(trx) {
-  document.getElementById('konten-struk').innerHTML = `
-    <div><strong>NO. REF :</strong> ${trx.kode_ref}</div>
-    <div><strong>JENIS   :</strong> ${trx.jenis}</div>
-    <div><strong>REKENING:</strong> ${trx.rek_asal || '-'}</div>
-    ${trx.rek_tujuan ? `<div><strong>TUJUAN  :</strong> ${trx.rek_tujuan}</div>` : ''}
-    <div><strong>NOMINAL :</strong> ${rp(trx.nominal)}</div>
+    await dbQuery('pembiayaan', 'POST', {
+      no_akad: 'AKD-' + Date.now().toString().slice(-6),
+      no_rek: noRek, akad, pokok, margin, tenor
+    });
