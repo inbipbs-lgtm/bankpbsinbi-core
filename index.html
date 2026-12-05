@@ -118,7 +118,7 @@
     <div class="struk-paper">
       <h4>PT BANKPBSINBI SYARIAH</h4><small>BUKTI VALIDASI TRANSAKSI</small><hr />
       <div id="konten-struk" class="struk-body"></div><hr />
-      <div class="struk-actions"><button onclick="window.print()" class="btn-primary">Cetak</button><button onclick="document.getElementById('modal-struk').classList.add('hidden')" class="btn-outline">Tutup</button></div>
+      <div class="struk-actions"><button onclick="window.print()" class="btn-primary">Cetak</button><button onclick="tutupStruk()" class="btn-outline">Tutup</button></div>
     </div>
   </div>
 
@@ -126,53 +126,372 @@
     const SB_URL = 'https://' + 'oybnzwswrnmgqqxawbtp.supabase.co';
     const SB_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
     let profil = null, token = null;
+
     const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
 
     async function db(ep, method = 'GET', body = null) {
       const res = await fetch(`${SB_URL}/rest/v1/${ep}`, {
         method,
-        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + (token || SB_KEY), 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+        headers: {
+          'apikey': SB_KEY,
+          'Authorization': 'Bearer ' + (token || SB_KEY),
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
+        },
         body: body ? JSON.stringify(body) : null
       });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.message || 'Error DB');
+      const txt = await res.text();
+      let d = null;
+      try { d = txt ? JSON.parse(txt) : null; } catch (_) {}
+      if (!res.ok) throw new Error((d && d.message) || txt || 'Error DB');
       return d;
+    }
+
+    function showStruk(title, rows) {
+      document.getElementById('konten-struk').innerHTML =
+        `<h5>${esc(title)}</h5>` +
+        rows.map(([k, v]) => `<div class="struk-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('') +
+        `<p class="struk-note">Dokumen ini dicetak dari sistem core banking.</p>`;
+      document.getElementById('modal-struk').classList.remove('hidden');
+    }
+
+    function tutupStruk() {
+      document.getElementById('modal-struk').classList.add('hidden');
     }
 
     document.getElementById('form-login').onsubmit = async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('btn-login'), msg = document.getElementById('login-msg');
-      btn.textContent = 'Memverifikasi...'; msg.classList.add('hidden');
+      const btn = document.getElementById('btn-login');
+      const msg = document.getElementById('login-msg');
+      btn.textContent = 'Memverifikasi...';
+      msg.classList.add('hidden');
+
       try {
         const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
-          method: 'POST', headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-pass').value })
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('login-email').value.trim(),
+            password: document.getElementById('login-pass').value
+          })
         });
         const auth = await res.json();
         if (!res.ok) throw new Error(auth.error_description || auth.msg || 'Email/Sandi salah');
+
         token = auth.access_token;
         const pg = await db(`pegawai?id=eq.${auth.user.id}&select=*`);
         if (!pg.length) throw new Error('UID belum terdaftar di tabel pegawai!');
+
         profil = pg[0];
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
-        document.getElementById('info-pegawai').textContent = `${profil.nama} (${profil.jabatan}) • NIP: ${profil.nip}`;
-        const j = profil.jabatan.toUpperCase();
+        document.getElementById('info-pegawai').textContent =
+          `${profil.nama} (${profil.jabatan}) • NIP: ${profil.nip}`;
+
+        const j = String(profil.jabatan || '').toUpperCase();
         if (j === 'CS' || j === 'BM') document.getElementById('modul-cs').classList.remove('hidden');
         if (j === 'TELLER' || j === 'BM') document.getElementById('modul-teller').classList.remove('hidden');
         if (j === 'AO' || j === 'BM') document.getElementById('modul-ao').classList.remove('hidden');
         if (j === 'BM') document.getElementById('modul-bm').classList.remove('hidden');
-        muatData(); setInterval(muatData, 3000);
+
+        await muatData();
+        setInterval(muatData, 3000);
       } catch (err) {
-        msg.textContent = err.message; msg.classList.remove('hidden'); btn.textContent = 'Masuk ke Terminal Cabang';
+        msg.textContent = err.message;
+        msg.classList.remove('hidden');
+        btn.textContent = 'Masuk ke Terminal Cabang';
+      }
+    };
+
+    document.getElementById('form-cs').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.submitter;
+      if (btn) btn.disabled = true;
+
+      try {
+        const [produk, akad] = document.getElementById('cs-produk').value.split('|');
+        const setoran = Number(document.getElementById('cs-setoran').value);
+        const noRek = '10' + String(Date.now()).slice(-10);
+
+        await db('rekening', 'POST', {
+          no_rek: noRek,
+          nama_nasabah: document.getElementById('cs-nama').value.trim(),
+          nik: document.getElementById('cs-nik').value.trim(),
+          nama_ibu: document.getElementById('cs-ibu').value.trim(),
+          no_hp: document.getElementById('cs-hp').value.trim(),
+          produk,
+          akad,
+          saldo: setoran
+        });
+
+        showStruk('PEMBUKAAN REKENING BERHASIL', [
+          ['No. Rekening', noRek],
+          ['Nama Nasabah', document.getElementById('cs-nama').value.trim()],
+          ['Produk', produk],
+          ['Akad', akad],
+          ['Setoran Awal', rp(setoran)]
+        ]);
+
+        e.target.reset();
+        await muatData();
+      } catch (err) {
+        alert('Gagal membuka rekening: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    document.getElementById('form-teller').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.submitter;
+      if (btn) btn.disabled = true;
+
+      try {
+        const jenis = document.getElementById('tl-jenis').value;
+        const asal = document.getElementById('tl-rek-asal').value.trim();
+        const tujuan = document.getElementById('tl-rek-tujuan').value.trim();
+        const nominal = Number(document.getElementById('tl-nominal').value);
+        const keterangan = document.getElementById('tl-ket').value.trim();
+        const ref = 'TRX' + Date.now();
+
+        const rekAsal = await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}&select=*`);
+        if (!rekAsal.length) throw new Error('Rekening nasabah tidak ditemukan.');
+        const saldoAsal = Number(rekAsal[0].saldo || 0);
+
+        if (jenis === 'TARIK TUNAI' && nominal >= 10000000) {
+          await db('transaksi', 'POST', {
+            ref, jenis, no_rek: asal, rek_tujuan: null, nominal,
+            status: 'PENDING_BM', resi: '-', keterangan
+          });
+          showStruk('MENUNGGU OTORISASI BM', [
+            ['Referensi', ref], ['Jenis', jenis], ['Rekening', asal],
+            ['Nominal', rp(nominal)], ['Status', 'PENDING BM']
+          ]);
+          e.target.reset();
+          await muatData();
+          return;
+        }
+
+        if ((jenis === 'TARIK TUNAI' || jenis === 'TRANSFER') && saldoAsal < nominal) {
+          throw new Error('Saldo nasabah tidak mencukupi.');
+        }
+
+        if (jenis === 'SETOR TUNAI') {
+          await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}`, 'PATCH', {
+            saldo: saldoAsal + nominal
+          });
+        }
+
+        if (jenis === 'TARIK TUNAI') {
+          await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}`, 'PATCH', {
+            saldo: saldoAsal - nominal
+          });
+        }
+
+        if (jenis === 'TRANSFER') {
+          if (!tujuan) throw new Error('Rekening tujuan wajib diisi.');
+          const rekTujuan = await db(`rekening?no_rek=eq.${encodeURIComponent(tujuan)}&select=*`);
+          if (!rekTujuan.length) throw new Error('Rekening tujuan tidak ditemukan.');
+
+          await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}`, 'PATCH', {
+            saldo: saldoAsal - nominal
+          });
+          await db(`rekening?no_rek=eq.${encodeURIComponent(tujuan)}`, 'PATCH', {
+            saldo: Number(rekTujuan[0].saldo || 0) + nominal
+          });
+        }
+
+        const resi = 'RESI' + Date.now().toString().slice(-8);
+        await db('transaksi', 'POST', {
+          ref, jenis, no_rek: asal,
+          rek_tujuan: jenis === 'TRANSFER' ? tujuan : null,
+          nominal, status: 'SUKSES', resi, keterangan
+        });
+
+        showStruk('TRANSAKSI BERHASIL', [
+          ['Referensi', ref], ['Jenis', jenis], ['Rekening', asal],
+          ['Tujuan', jenis === 'TRANSFER' ? tujuan : '-'],
+          ['Nominal', rp(nominal)], ['Status', 'SUKSES'], ['Resi', resi]
+        ]);
+
+        e.target.reset();
+        await muatData();
+      } catch (err) {
+        alert('Transaksi gagal: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    document.getElementById('form-ao').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.submitter;
+      if (btn) btn.disabled = true;
+
+      try {
+        const noRek = document.getElementById('ao-rek').value.trim();
+        const akad = document.getElementById('ao-akad').value;
+        const pokok = Number(document.getElementById('ao-pokok').value);
+        const margin = Number(document.getElementById('ao-margin').value);
+        const tenor = Number(document.getElementById('ao-tenor').value);
+
+        const rek = await db(`rekening?no_rek=eq.${encodeURIComponent(noRek)}&select=*`);
+        if (!rek.length) throw new Error('Rekening pencairan tidak ditemukan.');
+
+        await db(`rekening?no_rek=eq.${encodeURIComponent(noRek)}`, 'PATCH', {
+          saldo: Number(rek[0].saldo || 0) + pokok
+        });
+
+        const ref = 'FIN' + Date.now();
+        const resi = 'RESI' + Date.now().toString().slice(-8);
+        await db('transaksi', 'POST', {
+          ref,
+          jenis: 'PEMBIAYAAN ' + akad,
+          no_rek: noRek,
+          rek_tujuan: null,
+          nominal: pokok,
+          status: 'SUKSES',
+          resi,
+          keterangan: `Margin ${rp(margin)} • Tenor ${tenor} bulan`
+        });
+
+        showStruk('PENCAIRAN PEMBIAYAAN', [
+          ['Referensi', ref], ['Akad', akad], ['Rekening', noRek],
+          ['Plafon Pokok', rp(pokok)], ['Margin Bank', rp(margin)],
+          ['Tenor', tenor + ' bulan'], ['Resi', resi]
+        ]);
+
+        e.target.reset();
+        document.getElementById('ao-tenor').value = 12;
+        await muatData();
+      } catch (err) {
+        alert('Pencairan gagal: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     };
 
     async function muatData() {
-      const rek = await db('rekening?select=*&order=created_at.desc');
-      const trx = await db('transaksi?select=*&order=created_at.desc&limit=15');
-      document.getElementById('stat-nasabah').textContent = rek.length;
-      document.getElementById('stat-dpk').textContent = rp(rek.reduce((a, b) => a + Number(b.saldo), 0));
-      document.getElementById('tbody-rekening').innerHTML = rek.map(r => `<tr><td><b>${r.no_rek}</b></td><td>${r.nama_nasabah}</td><td>${r.produk}</td><td><b>${rp(r.saldo)}</b></td></tr>`).join('');
-      const pend = trx.filter(t => t.status === 'PENDING_BM');
-      document.getElementById('stat-pending').textContent = pend.length;
+      try {
+        const [rek, trx] = await Promise.all([
+          db('rekening?select=*&order=created_at.desc'),
+          db('transaksi?select=*&order=created_at.desc&limit=15')
+        ]);
+
+        document.getElementById('stat-nasabah').textContent = rek.length;
+        document.getElementById('stat-dpk').textContent =
+          rp(rek.reduce((a, b) => a + Number(b.saldo || 0), 0));
+
+        document.getElementById('tbody-rekening').innerHTML = rek.length
+          ? rek.map(r => `<tr>
+              <td><b>${esc(r.no_rek)}</b></td>
+              <td>${esc(r.nama_nasabah)}</td>
+              <td>${esc(r.produk)}</td>
+              <td><b>${rp(r.saldo)}</b></td>
+            </tr>`).join('')
+          : `<tr><td colspan="4">Belum ada rekening.</td></tr>`;
+
+        const pend = trx.filter(t => t.status === 'PENDING_BM');
+        document.getElementById('stat-pending').textContent = pend.length;
+
+        document.getElementById('tbody-transaksi').innerHTML = trx.length
+          ? trx.map(t => `<tr>
+              <td>${esc(t.ref)}</td>
+              <td>${esc(t.jenis)}</td>
+              <td>${esc(t.no_rek)}</td>
+              <td>${rp(t.nominal)}</td>
+              <td>${esc(t.status)}</td>
+              <td>${esc(t.resi || '-')}</td>
+            </tr>`).join('')
+          : `<tr><td colspan="6">Belum ada transaksi.</td></tr>`;
+
+        if (profil && String(profil.jabatan).toUpperCase() === 'BM') {
+          tampilkanOtorisasi(pend);
+        }
+      } catch (err) {
+        console.error('Gagal memuat data:', err);
+      }
+    }
+
+    function tampilkanOtorisasi(pend) {
+      const el = document.getElementById('daftar-otorisasi');
+      if (!el) return;
+
+      el.innerHTML = pend.length
+        ? pend.map(t => `
+          <div class="otorisasi-item">
+            <div>
+              <b>${esc(t.ref)}</b> — ${esc(t.jenis)}<br />
+              Rekening: ${esc(t.no_rek)} • Nominal: <b>${rp(t.nominal)}</b>
+            </div>
+            <div class="struk-actions">
+              <button onclick="setujuiTransaksi('${esc(t.id)}')" class="btn-green">Setujui</button>
+              <button onclick="tolakTransaksi('${esc(t.id)}')" class="btn-danger">Tolak</button>
+            </div>
+          </div>`).join('')
+        : '<p>Tidak ada antrean otorisasi.</p>';
+    }
+
+    async function setujuiTransaksi(id) {
+      try {
+        const rows = await db(`transaksi?id=eq.${encodeURIComponent(id)}&select=*`);
+        if (!rows.length) throw new Error('Transaksi tidak ditemukan.');
+        const t = rows[0];
+
+        if (t.jenis === 'TARIK TUNAI') {
+          const rek = await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}&select=*`);
+          if (!rek.length) throw new Error('Rekening tidak ditemukan.');
+          const saldo = Number(rek[0].saldo || 0);
+          if (saldo < Number(t.nominal)) throw new Error('Saldo tidak mencukupi.');
+
+          await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}`, 'PATCH', {
+            saldo: saldo - Number(t.nominal)
+          });
+        }
+
+        if (t.jenis === 'TRANSFER' && t.rek_tujuan) {
+          const asal = await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}&select=*`);
+          const tujuan = await db(`rekening?no_rek=eq.${encodeURIComponent(t.rek_tujuan)}&select=*`);
+          if (!asal.length || !tujuan.length) throw new Error('Rekening tidak ditemukan.');
+
+          await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}`, 'PATCH', {
+            saldo: Number(asal[0].saldo || 0) - Number(t.nominal)
+          });
+          await db(`rekening?no_rek=eq.${encodeURIComponent(t.rek_tujuan)}`, 'PATCH', {
+            saldo: Number(tujuan[0].saldo || 0) + Number(t.nominal)
+          });
+        }
+
+        const resi = 'RESI' + Date.now().toString().slice(-8);
+        await db(`transaksi?id=eq.${encodeURIComponent(id)}`, 'PATCH', {
+          status: 'SUKSES',
+          resi
+        });
+
+        showStruk('OTORISASI DISETUJUI', [
+          ['Referensi', t.ref], ['Jenis', t.jenis], ['Rekening', t.no_rek],
+          ['Nominal', rp(t.nominal)], ['Resi', resi]
+        ]);
+        await muatData();
+      } catch (err) {
+        alert('Gagal menyetujui: ' + err.message);
+      }
+    }
+
+    async function tolakTransaksi(id) {
+      if (!confirm('Tolak transaksi ini?')) return;
+      try {
+        await db(`transaksi?id=eq.${encodeURIComponent(id)}`, 'PATCH', {
+          status: 'DITOLAK'
+        });
+        await muatData();
+      } catch (err) {
+        alert('Gagal menolak: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
