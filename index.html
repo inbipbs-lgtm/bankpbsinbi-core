@@ -1,497 +1,139 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BANKPBSINBI — Core Banking Syariah</title>
-  <link rel="stylesheet" href="./style.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BANKPBSINBI — Core Banking Syariah Real-Time</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root { --bsi-teal: #00A39D; --bsi-dark: #006B68; --bsi-gold: #F8AD3C; --bg: #F3F6F9; --text: #1E293B; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+        header { background: linear-gradient(135deg, var(--bsi-dark), var(--bsi-teal)); color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .badge-live { background: var(--bsi-gold); color: #000; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 12px; margin-left: 8px; }
+        .container { max-width: 1200px; margin: 18px auto; padding: 0 15px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: white; padding: 14px; border-radius: 10px; border-left: 4px solid var(--bsi-teal); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .kpi-card small { color: #64748B; font-size: 12px; display: block; }
+        .kpi-card strong { font-size: 17px; color: var(--bsi-dark); margin-top: 4px; display: block; }
+        .panel { background: white; border-radius: 10px; padding: 18px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-top: 4px solid var(--bsi-teal); }
+        .panel.teller { border-top-color: var(--bsi-gold); }
+        .panel.ao { border-top-color: #16A34A; }
+        .panel.spv { border-top-color: #2563EB; }
+        .panel.bm { border-top-color: #7C3AED; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; }
+        .role-tag { font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 6px; background: #E0F2FE; color: #0369A1; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 14px; background: #F8FAFC; }
+        button { padding: 10px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s; }
+        .btn-primary { background: var(--bsi-teal); color: white; width: 100%; margin-top: 12px; }
+        .btn-gold { background: #D97706; color: white; width: 100%; margin-top: 12px; }
+        .btn-green { background: #16A34A; color: white; width: 100%; margin-top: 12px; }
+        .btn-acc { background: #16A34A; color: white; padding: 6px 10px; font-size: 12px; }
+        .btn-rej { background: #DC2626; color: white; padding: 6px 10px; font-size: 12px; }
+        .btn-logout { background: #DC2626; color: white; padding: 6px 12px; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #E2E8F0; }
+        th { background: #F1F5F9; color: #475569; }
+        .status-badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+        .AKTIF, .SUKSES, .CAIR_AKTIF, .BUKA { background: #DCFCE7; color: #166534; }
+        .PENDING_SETORAN, .MENUNGGU_ACC, .REVIEW_SPV, .MENUNGGU_ACC_BM { background: #FEF3C7; color: #92400E; }
+        .TERBLOKIR, .DITOLAK, .TUTUP { background: #FEE2E2; color: #991B1B; }
+        .hidden { display: none !important; }
+        #login-screen { max-width: 420px; margin: 60px auto; background: white; padding: 28px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    </style>
 </head>
 <body>
-  <div id="login-screen" class="login-wrapper">
-    <div class="login-card">
-      <div class="login-header">
-        <img src="./logo-inbi.png" alt="Logo" class="logo-main" />
-        <h1>BANKPBSINBI</h1>
-        <p>Sistem Inti Perbankan Syariah (Core Banking)</p>
-      </div>
-      <form id="form-login">
-        <div class="input-group">
-          <label>Email Korporat Pegawai</label>
-          <input type="email" id="login-email" placeholder="cs@bankpbsinbi.com" required />
-        </div>
-        <div class="input-group">
-          <label>Kata Sandi Sistem</label>
-          <input type="password" id="login-pass" placeholder="••••••••" required />
-        </div>
-        <button type="submit" id="btn-login" class="btn-primary full">Masuk ke Terminal Cabang</button>
-        <p id="login-msg" class="error-text hidden"></p>
-      </form>
+
+<header>
+    <div>
+        <strong>BANKPBSINBI</strong> <span class="badge-live">LIVE CORE SYARIAH</span>
+        <div id="user-info" style="font-size: 12px; opacity: 0.9; margin-top: 2px;">Silakan Login Pegawai</div>
     </div>
-  </div>
+    <button id="btn-logout" class="btn-logout hidden" onclick="logout()">Keluar</button>
+</header>
 
-  <div id="app-screen" class="hidden">
-    <header class="navbar">
-      <div class="nav-brand">
-        <img src="./logo-inbi.png" alt="Logo" class="logo-nav" />
-        <div>
-          <div class="bank-title">BANKPBSINBI <span class="badge-syariah">LIVE CORE</span></div>
-          <div id="info-pegawai" class="pegawai-meta">Memuat sesi...</div>
-        </div>
-      </div>
-      <button onclick="location.reload()" class="btn-danger">Keluar</button>
-    </header>
+<div id="login-screen">
+    <h3 style="color: var(--bsi-dark); margin-bottom: 6px;">Portal Core Banking Pegawai</h3>
+    <p style="font-size: 13px; color: #64748B; margin-bottom: 16px;">Pilih NIP & Peran Operasional Cabang:</p>
+    <select id="login-nip" style="margin-bottom: 12px;">
+        <option value="1001|CS|Aisyah (Customer Service)">1001 — Customer Service (CS)</option>
+        <option value="1002|TELLER|Budi (Teller Loket 1)">1002 — Teller (Kas & Pembayaran)</option>
+        <option value="1003|AO|Citra (Account Officer)">1003 — Account Officer (Pembiayaan)</option>
+        <option value="1004|SPV|Dedi (Supervisor / BOSM)">1004 — Supervisor / BOSM (Checker Lapis 1)</option>
+        <option value="1005|BM|Hendra (Branch Manager)">1005 — Branch Manager (Final Approver)</option>
+    </select>
+    <button class="btn-primary" onclick="login()">Masuk ke Sistem Core Banking</button>
+</div>
 
-    <main class="main-grid">
-      <section class="stats-bar">
-        <div class="stat-box"><span>Total Nasabah</span><strong id="stat-nasabah">0</strong></div>
-        <div class="stat-box"><span>Total DPK</span><strong id="stat-dpk">Rp 0</strong></div>
-        <div class="stat-box"><span>Antrean BM</span><strong id="stat-pending">0</strong></div>
-      </section>
-
-      <section id="modul-cs" class="card-modul border-tosca hidden">
-        <div class="modul-head"><h2>Meja Customer Service — Buka Rekening</h2><span class="role-tag">CS</span></div>
-        <form id="form-cs" class="form-grid">
-          <input type="text" id="cs-nik" maxlength="16" placeholder="NIK KTP (16 Digit)" required />
-          <input type="text" id="cs-nama" placeholder="Nama Lengkap Nasabah" required />
-          <input type="text" id="cs-ibu" placeholder="Nama Ibu Kandung" required />
-          <input type="text" id="cs-hp" placeholder="No. HP / WA" required />
-          <select id="cs-produk">
-            <option value="Tabungan Easy Wadiah|Wadiah Yad Dhamanah">Tabungan Easy Wadiah</option>
-            <option value="Tabungan Easy Mudharabah|Mudharabah Mutlaqah">Tabungan Easy Mudharabah</option>
-            <option value="Tabungan Haji Mabrur|Wadiah Yad Dhamanah">Tabungan Haji INBI</option>
-          </select>
-          <input type="number" id="cs-setoran" min="50000" placeholder="Setoran Awal (Min Rp 50.000)" required />
-          <button type="submit" class="btn-primary full">Proses CIF & Buka Rekening</button>
-        </form>
-      </section>
-
-      <section id="modul-teller" class="card-modul border-gold hidden">
-        <div class="modul-head"><h2>Meja Teller — Transaksi Kas</h2><span class="role-tag gold">TELLER</span></div>
-        <form id="form-teller" class="form-grid">
-          <select id="tl-jenis">
-            <option value="SETOR TUNAI">Setor Tunai</option>
-            <option value="TARIK TUNAI">Tarik Tunai (≥ 10 Juta ACC BM)</option>
-            <option value="TRANSFER">Transfer Antar Rekening</option>
-          </select>
-          <input type="text" id="tl-rek-asal" placeholder="No. Rekening Nasabah" required />
-          <input type="text" id="tl-rek-tujuan" placeholder="No. Rekening Tujuan (Jika Transfer)" />
-          <input type="number" id="tl-nominal" min="10000" placeholder="Nominal (Rp)" required />
-          <input type="text" id="tl-ket" placeholder="Keterangan" class="full" />
-          <button type="submit" class="btn-gold full">Eksekusi Transaksi</button>
-        </form>
-      </section>
-
-      <section id="modul-ao" class="card-modul border-green hidden">
-        <div class="modul-head"><h2>Meja Account Officer — Pembiayaan</h2><span class="role-tag green">AO</span></div>
-        <form id="form-ao" class="form-grid">
-          <input type="text" id="ao-rek" placeholder="No. Rekening Pencairan" required />
-          <select id="ao-akad">
-            <option value="Murabahah">Murabahah (Jual Beli)</option>
-            <option value="Musyarakah">Musyarakah (Bagi Hasil)</option>
-            <option value="Rahn">Rahn (Gadai Emas)</option>
-          </select>
-          <input type="number" id="ao-pokok" min="500000" placeholder="Plafon Pokok (Rp)" required />
-          <input type="number" id="ao-margin" min="0" placeholder="Margin Bank (Rp)" required />
-          <input type="number" id="ao-tenor" value="12" placeholder="Tenor (Bulan)" required />
-          <button type="submit" class="btn-green full">Cairkan Pembiayaan</button>
-        </form>
-      </section>
-
-      <section id="modul-bm" class="card-modul border-purple hidden">
-        <div class="modul-head"><h2>Otorisasi Branch Manager</h2><span class="role-tag purple">BM</span></div>
-        <div id="daftar-otorisasi">Memeriksa antrean...</div>
-      </section>
-
-      <section class="card-modul">
-        <div class="modul-head"><h3>Database Rekening Nasabah</h3><button onclick="muatData()" class="btn-outline">Refresh</button></div>
-        <div class="table-wrap"><table><thead><tr><th>No. Rek</th><th>Nama</th><th>Produk</th><th>Saldo</th></tr></thead><tbody id="tbody-rekening"></tbody></table></div>
-      </section>
-
-      <section class="card-modul">
-        <div class="modul-head"><h3>Log Transaksi Cabang</h3></div>
-        <div class="table-wrap"><table><thead><tr><th>Ref</th><th>Jenis</th><th>Rekening</th><th>Nominal</th><th>Status</th><th>Resi</th></tr></thead><tbody id="tbody-transaksi"></tbody></table></div>
-      </section>
-    </main>
-  </div>
-
-  <div id="modal-struk" class="modal-overlay hidden">
-    <div class="struk-paper">
-      <h4>PT BANKPBSINBI SYARIAH</h4><small>BUKTI VALIDASI TRANSAKSI</small><hr />
-      <div id="konten-struk" class="struk-body"></div><hr />
-      <div class="struk-actions"><button onclick="window.print()" class="btn-primary">Cetak</button><button onclick="tutupStruk()" class="btn-outline">Tutup</button></div>
+<div id="app-screen" class="container hidden">
+    <div class="kpi-grid">
+        <div class="kpi-card"><small>Total Nasabah (CIF)</small><strong id="kpi-nasabah">0</strong></div>
+        <div class="kpi-card"><small>Total Dana Pihak Ketiga (DPK)</small><strong id="kpi-dpk">Rp 0</strong></div>
+        <div class="kpi-card"><small>Total Pembiayaan Cair</small><strong id="kpi-pembiayaan">Rp 0</strong></div>
+        <div class="kpi-card"><small>Brankas (Vault) / Kas Teller</small><strong id="kpi-kas">Rp 0 / Rp 0</strong></div>
+        <div class="kpi-card"><small>Antrean ACC (SPV / BM)</small><strong id="kpi-antrean">0 / 0</strong></div>
     </div>
-  </div>
 
-  <script>
-    const SB_URL = 'https://' + 'oybnzwswrnmgqqxawbtp.supabase.co';
-    const SB_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
-    let profil = null, token = null;
+    <div id="modul-CS" class="panel hidden">
+        <div class="panel-header">
+            <h4>Meja Customer Service — Layanan Nasabah & Funding</h4>
+            <span class="role-tag">MAKER: CS</span>
+        </div>
+        <div class="form-grid">
+            <select id="cs-aksi" onchange="toggleFormCS()">
+                <option value="BUKA_REK">1. Buka CIF & Rekening Baru (Setor Awal di Teller)</option>
+                <option value="BLOKIR">2. Blokir Rekening Nasabah (Langsung Aktif)</option>
+                <option value="BUKA_BLOKIR">3. Ajukan Buka Blokir Rekening (Wajib ACC SPV)</option>
+                <option value="AKTIVASI_DIGITAL">4. Cetak Kartu ATM & Aktivasi Mobile Banking</option>
+                <option value="TUTUP_REK">5. Ajukan Tutup Rekening (Wajib ACC SPV/BM)</option>
+            </select>
+            <input type="text" id="cs-norek-existing" class="hidden" placeholder="Masukkan No. Rekening Nasabah">
+        </div>
+        <div id="form-cs-buka" class="form-grid" style="margin-top: 12px;">
+            <input type="text" id="cs-nik" maxlength="16" placeholder="NIK KTP (16 Digit)">
+            <input type="text" id="cs-nama" placeholder="Nama Lengkap Sesuai KTP">
+            <input type="text" id="cs-ibu" placeholder="Nama Ibu Kandung">
+            <input type="text" id="cs-hp" placeholder="No. HP / WhatsApp">
+            <select id="cs-produk">
+                <option value="Tabungan Easy Wadiah">Tabungan Easy Wadiah (Titipan)</option>
+                <option value="Tabungan Easy Mudharabah">Tabungan Easy Mudharabah (Bagi Hasil)</option>
+                <option value="Tabungan Haji INBI">Tabungan Haji INBI (Mudharabah)</option>
+                <option value="Deposito Mudharabah 3 Bulan">Deposito Mudharabah (3 Bulan)</option>
+            </select>
+            <input type="text" id="cs-alamat" placeholder="Alamat Domisili Lengkap">
+        </div>
+        <button class="btn-primary" onclick="prosesCS()">Eksekusi Layanan CS</button>
+    </div>
 
-    const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, s => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[s]));
+    <div id="modul-TELLER" class="panel teller hidden">
+        <div class="panel-header">
+            <h4>Meja Teller — Manajemen Kas & Transaksi</h4>
+            <span class="role-tag" style="background:#FEF3C7; color:#92400E;">MAKER: TELLER (Limit < Rp10 Jt)</span>
+        </div>
+        <div class="form-grid">
+            <select id="tel-jenis">
+                <option value="OPEN_TILL">0. Buka Kas Laci (Minta Modal Rp50 Jt dari Brankas)</option>
+                <option value="SETOR_TUNAI">1. Setor Tunai (Aktivasi Rekening / Tambah Saldo)</option>
+                <option value="TARIK_TUNAI">2. Tarik Tunai (10-50 Jt ACC SPV | >50 Jt ACC BM)</option>
+                <option value="TRANSFER_SESAMA">3. Transfer Antar Rekening (Overbooking)</option>
+                <option value="BAYAR_ANGSURAN">4. Pembayaran Angsuran Pembiayaan / ZISWAF</option>
+                <option value="CLOSE_TILL">5. Tutup Kas Harian (Setor Sisa Laci ke Brankas)</option>
+            </select>
+            <input type="text" id="tel-norek" placeholder="No. Rekening Nasabah">
+            <input type="text" id="tel-tujuan" placeholder="No. Rekening Tujuan (Khusus Transfer)">
+            <input type="number" id="tel-nominal" placeholder="Nominal Transaksi (Rp)">
+            <input type="text" id="tel-ket" placeholder="Keterangan / Berita Transaksi">
+        </div>
+        <button class="btn-gold" onclick="prosesTeller()">Eksekusi Transaksi Teller</button>
+    </div>
 
-    async function db(ep, method = 'GET', body = null) {
-      const res = await fetch(`${SB_URL}/rest/v1/${ep}`, {
-        method,
-        headers: {
-          'apikey': SB_KEY,
-          'Authorization': 'Bearer ' + (token || SB_KEY),
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation'
-        },
-        body: body ? JSON.stringify(body) : null
-      });
-      const txt = await res.text();
-      let d = null;
-      try { d = txt ? JSON.parse(txt) : null; } catch (_) {}
-      if (!res.ok) throw new Error((d && d.message) || txt || 'Error DB');
-      return d;
-    }
-
-    function showStruk(title, rows) {
-      document.getElementById('konten-struk').innerHTML =
-        `<h5>${esc(title)}</h5>` +
-        rows.map(([k, v]) => `<div class="struk-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('') +
-        `<p class="struk-note">Dokumen ini dicetak dari sistem core banking.</p>`;
-      document.getElementById('modal-struk').classList.remove('hidden');
-    }
-
-    function tutupStruk() {
-      document.getElementById('modal-struk').classList.add('hidden');
-    }
-
-    document.getElementById('form-login').onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btn-login');
-      const msg = document.getElementById('login-msg');
-      btn.textContent = 'Memverifikasi...';
-      msg.classList.add('hidden');
-
-      try {
-        const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
-          method: 'POST',
-          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: document.getElementById('login-email').value.trim(),
-            password: document.getElementById('login-pass').value
-          })
-        });
-        const auth = await res.json();
-        if (!res.ok) throw new Error(auth.error_description || auth.msg || 'Email/Sandi salah');
-
-        token = auth.access_token;
-        const pg = await db(`pegawai?id=eq.${auth.user.id}&select=*`);
-        if (!pg.length) throw new Error('UID belum terdaftar di tabel pegawai!');
-
-        profil = pg[0];
-        document.getElementById('login-screen').classList.add('hidden');
-        document.getElementById('app-screen').classList.remove('hidden');
-        document.getElementById('info-pegawai').textContent =
-          `${profil.nama} (${profil.jabatan}) • NIP: ${profil.nip}`;
-
-        const j = String(profil.jabatan || '').toUpperCase();
-        if (j === 'CS' || j === 'BM') document.getElementById('modul-cs').classList.remove('hidden');
-        if (j === 'TELLER' || j === 'BM') document.getElementById('modul-teller').classList.remove('hidden');
-        if (j === 'AO' || j === 'BM') document.getElementById('modul-ao').classList.remove('hidden');
-        if (j === 'BM') document.getElementById('modul-bm').classList.remove('hidden');
-
-        await muatData();
-        setInterval(muatData, 3000);
-      } catch (err) {
-        msg.textContent = err.message;
-        msg.classList.remove('hidden');
-        btn.textContent = 'Masuk ke Terminal Cabang';
-      }
-    };
-
-    document.getElementById('form-cs').onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = e.submitter;
-      if (btn) btn.disabled = true;
-
-      try {
-        const [produk, akad] = document.getElementById('cs-produk').value.split('|');
-        const setoran = Number(document.getElementById('cs-setoran').value);
-        const noRek = '10' + String(Date.now()).slice(-10);
-
-        await db('rekening', 'POST', {
-          no_rek: noRek,
-          nama_nasabah: document.getElementById('cs-nama').value.trim(),
-          nik: document.getElementById('cs-nik').value.trim(),
-          nama_ibu: document.getElementById('cs-ibu').value.trim(),
-          no_hp: document.getElementById('cs-hp').value.trim(),
-          produk,
-          akad,
-          saldo: setoran
-        });
-
-        showStruk('PEMBUKAAN REKENING BERHASIL', [
-          ['No. Rekening', noRek],
-          ['Nama Nasabah', document.getElementById('cs-nama').value.trim()],
-          ['Produk', produk],
-          ['Akad', akad],
-          ['Setoran Awal', rp(setoran)]
-        ]);
-
-        e.target.reset();
-        await muatData();
-      } catch (err) {
-        alert('Gagal membuka rekening: ' + err.message);
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    document.getElementById('form-teller').onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = e.submitter;
-      if (btn) btn.disabled = true;
-
-      try {
-        const jenis = document.getElementById('tl-jenis').value;
-        const asal = document.getElementById('tl-rek-asal').value.trim();
-        const tujuan = document.getElementById('tl-rek-tujuan').value.trim();
-        const nominal = Number(document.getElementById('tl-nominal').value);
-        const keterangan = document.getElementById('tl-ket').value.trim();
-        const ref = 'TRX' + Date.now();
-
-        const rekAsal = await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}&select=*`);
-        if (!rekAsal.length) throw new Error('Rekening nasabah tidak ditemukan.');
-        const saldoAsal = Number(rekAsal[0].saldo || 0);
-
-        if (jenis === 'TARIK TUNAI' && nominal >= 10000000) {
-          await db('transaksi', 'POST', {
-            ref, jenis, no_rek: asal, rek_tujuan: null, nominal,
-            status: 'PENDING_BM', resi: '-', keterangan
-          });
-          showStruk('MENUNGGU OTORISASI BM', [
-            ['Referensi', ref], ['Jenis', jenis], ['Rekening', asal],
-            ['Nominal', rp(nominal)], ['Status', 'PENDING BM']
-          ]);
-          e.target.reset();
-          await muatData();
-          return;
-        }
-
-        if ((jenis === 'TARIK TUNAI' || jenis === 'TRANSFER') && saldoAsal < nominal) {
-          throw new Error('Saldo nasabah tidak mencukupi.');
-        }
-
-        if (jenis === 'SETOR TUNAI') {
-          await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}`, 'PATCH', {
-            saldo: saldoAsal + nominal
-          });
-        }
-
-        if (jenis === 'TARIK TUNAI') {
-          await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}`, 'PATCH', {
-            saldo: saldoAsal - nominal
-          });
-        }
-
-        if (jenis === 'TRANSFER') {
-          if (!tujuan) throw new Error('Rekening tujuan wajib diisi.');
-          const rekTujuan = await db(`rekening?no_rek=eq.${encodeURIComponent(tujuan)}&select=*`);
-          if (!rekTujuan.length) throw new Error('Rekening tujuan tidak ditemukan.');
-
-          await db(`rekening?no_rek=eq.${encodeURIComponent(asal)}`, 'PATCH', {
-            saldo: saldoAsal - nominal
-          });
-          await db(`rekening?no_rek=eq.${encodeURIComponent(tujuan)}`, 'PATCH', {
-            saldo: Number(rekTujuan[0].saldo || 0) + nominal
-          });
-        }
-
-        const resi = 'RESI' + Date.now().toString().slice(-8);
-        await db('transaksi', 'POST', {
-          ref, jenis, no_rek: asal,
-          rek_tujuan: jenis === 'TRANSFER' ? tujuan : null,
-          nominal, status: 'SUKSES', resi, keterangan
-        });
-
-        showStruk('TRANSAKSI BERHASIL', [
-          ['Referensi', ref], ['Jenis', jenis], ['Rekening', asal],
-          ['Tujuan', jenis === 'TRANSFER' ? tujuan : '-'],
-          ['Nominal', rp(nominal)], ['Status', 'SUKSES'], ['Resi', resi]
-        ]);
-
-        e.target.reset();
-        await muatData();
-      } catch (err) {
-        alert('Transaksi gagal: ' + err.message);
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    document.getElementById('form-ao').onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = e.submitter;
-      if (btn) btn.disabled = true;
-
-      try {
-        const noRek = document.getElementById('ao-rek').value.trim();
-        const akad = document.getElementById('ao-akad').value;
-        const pokok = Number(document.getElementById('ao-pokok').value);
-        const margin = Number(document.getElementById('ao-margin').value);
-        const tenor = Number(document.getElementById('ao-tenor').value);
-
-        const rek = await db(`rekening?no_rek=eq.${encodeURIComponent(noRek)}&select=*`);
-        if (!rek.length) throw new Error('Rekening pencairan tidak ditemukan.');
-
-        await db(`rekening?no_rek=eq.${encodeURIComponent(noRek)}`, 'PATCH', {
-          saldo: Number(rek[0].saldo || 0) + pokok
-        });
-
-        const ref = 'FIN' + Date.now();
-        const resi = 'RESI' + Date.now().toString().slice(-8);
-        await db('transaksi', 'POST', {
-          ref,
-          jenis: 'PEMBIAYAAN ' + akad,
-          no_rek: noRek,
-          rek_tujuan: null,
-          nominal: pokok,
-          status: 'SUKSES',
-          resi,
-          keterangan: `Margin ${rp(margin)} • Tenor ${tenor} bulan`
-        });
-
-        showStruk('PENCAIRAN PEMBIAYAAN', [
-          ['Referensi', ref], ['Akad', akad], ['Rekening', noRek],
-          ['Plafon Pokok', rp(pokok)], ['Margin Bank', rp(margin)],
-          ['Tenor', tenor + ' bulan'], ['Resi', resi]
-        ]);
-
-        e.target.reset();
-        document.getElementById('ao-tenor').value = 12;
-        await muatData();
-      } catch (err) {
-        alert('Pencairan gagal: ' + err.message);
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    async function muatData() {
-      try {
-        const [rek, trx] = await Promise.all([
-          db('rekening?select=*&order=created_at.desc'),
-          db('transaksi?select=*&order=created_at.desc&limit=15')
-        ]);
-
-        document.getElementById('stat-nasabah').textContent = rek.length;
-        document.getElementById('stat-dpk').textContent =
-          rp(rek.reduce((a, b) => a + Number(b.saldo || 0), 0));
-
-        document.getElementById('tbody-rekening').innerHTML = rek.length
-          ? rek.map(r => `<tr>
-              <td><b>${esc(r.no_rek)}</b></td>
-              <td>${esc(r.nama_nasabah)}</td>
-              <td>${esc(r.produk)}</td>
-              <td><b>${rp(r.saldo)}</b></td>
-            </tr>`).join('')
-          : `<tr><td colspan="4">Belum ada rekening.</td></tr>`;
-
-        const pend = trx.filter(t => t.status === 'PENDING_BM');
-        document.getElementById('stat-pending').textContent = pend.length;
-
-        document.getElementById('tbody-transaksi').innerHTML = trx.length
-          ? trx.map(t => `<tr>
-              <td>${esc(t.ref)}</td>
-              <td>${esc(t.jenis)}</td>
-              <td>${esc(t.no_rek)}</td>
-              <td>${rp(t.nominal)}</td>
-              <td>${esc(t.status)}</td>
-              <td>${esc(t.resi || '-')}</td>
-            </tr>`).join('')
-          : `<tr><td colspan="6">Belum ada transaksi.</td></tr>`;
-
-        if (profil && String(profil.jabatan).toUpperCase() === 'BM') {
-          tampilkanOtorisasi(pend);
-        }
-      } catch (err) {
-        console.error('Gagal memuat data:', err);
-      }
-    }
-
-    function tampilkanOtorisasi(pend) {
-      const el = document.getElementById('daftar-otorisasi');
-      if (!el) return;
-
-      el.innerHTML = pend.length
-        ? pend.map(t => `
-          <div class="otorisasi-item">
-            <div>
-              <b>${esc(t.ref)}</b> — ${esc(t.jenis)}<br />
-              Rekening: ${esc(t.no_rek)} • Nominal: <b>${rp(t.nominal)}</b>
-            </div>
-            <div class="struk-actions">
-              <button onclick="setujuiTransaksi('${esc(t.id)}')" class="btn-green">Setujui</button>
-              <button onclick="tolakTransaksi('${esc(t.id)}')" class="btn-danger">Tolak</button>
-            </div>
-          </div>`).join('')
-        : '<p>Tidak ada antrean otorisasi.</p>';
-    }
-
-    async function setujuiTransaksi(id) {
-      try {
-        const rows = await db(`transaksi?id=eq.${encodeURIComponent(id)}&select=*`);
-        if (!rows.length) throw new Error('Transaksi tidak ditemukan.');
-        const t = rows[0];
-
-        if (t.jenis === 'TARIK TUNAI') {
-          const rek = await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}&select=*`);
-          if (!rek.length) throw new Error('Rekening tidak ditemukan.');
-          const saldo = Number(rek[0].saldo || 0);
-          if (saldo < Number(t.nominal)) throw new Error('Saldo tidak mencukupi.');
-
-          await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}`, 'PATCH', {
-            saldo: saldo - Number(t.nominal)
-          });
-        }
-
-        if (t.jenis === 'TRANSFER' && t.rek_tujuan) {
-          const asal = await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}&select=*`);
-          const tujuan = await db(`rekening?no_rek=eq.${encodeURIComponent(t.rek_tujuan)}&select=*`);
-          if (!asal.length || !tujuan.length) throw new Error('Rekening tidak ditemukan.');
-
-          await db(`rekening?no_rek=eq.${encodeURIComponent(t.no_rek)}`, 'PATCH', {
-            saldo: Number(asal[0].saldo || 0) - Number(t.nominal)
-          });
-          await db(`rekening?no_rek=eq.${encodeURIComponent(t.rek_tujuan)}`, 'PATCH', {
-            saldo: Number(tujuan[0].saldo || 0) + Number(t.nominal)
-          });
-        }
-
-        const resi = 'RESI' + Date.now().toString().slice(-8);
-        await db(`transaksi?id=eq.${encodeURIComponent(id)}`, 'PATCH', {
-          status: 'SUKSES',
-          resi
-        });
-
-        showStruk('OTORISASI DISETUJUI', [
-          ['Referensi', t.ref], ['Jenis', t.jenis], ['Rekening', t.no_rek],
-          ['Nominal', rp(t.nominal)], ['Resi', resi]
-        ]);
-        await muatData();
-      } catch (err) {
-        alert('Gagal menyetujui: ' + err.message);
-      }
-    }
-
-    async function tolakTransaksi(id) {
-      if (!confirm('Tolak transaksi ini?')) return;
-      try {
-        await db(`transaksi?id=eq.${encodeURIComponent(id)}`, 'PATCH', {
-          status: 'DITOLAK'
-        });
-        await muatData();
-      } catch (err) {
-        alert('Gagal menolak: ' + err.message);
-      }
-    }
-  </script>
-</body>
-</html>
+    <div id="modul-AO" class="panel ao hidden">
+        <div class="panel-header">
+            <h4>Meja Account Officer — Inisiasi & Analisis Pembiayaan</h4>
+            <span class="role-tag" style="background:#DCFCE7; color:#166534;">MAKER: AO (Wajib Review SPV & ACC BM)</span>
+        </div>
+        <div class="form-grid">
+            <input type="text" id="ao-norek" placeholder="No. Rekening Pencairan Nasabah">
+            <select id="ao-akad">
+                <option value="Murabahah (Jual Beli)">Murabahah (Jual Beli — Margin Tetap)</option>
