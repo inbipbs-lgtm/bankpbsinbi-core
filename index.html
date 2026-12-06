@@ -12,11 +12,11 @@
         header { background: linear-gradient(135deg, var(--bsi-dark), var(--bsi-teal)); color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
         .badge-live { background: var(--bsi-gold); color: #000; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 12px; margin-left: 8px; }
         .container { max-width: 1200px; margin: 18px auto; padding: 0 15px; }
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 18px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
         .kpi-card { background: white; padding: 12px; border-radius: 8px; border-left: 4px solid var(--bsi-teal); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         .kpi-card small { color: #64748B; font-size: 11px; display: block; }
-        .kpi-card strong { font-size: 15px; color: var(--bsi-dark); margin-top: 3px; display: block; }
-        .panel { background: white; border-radius: 10px; padding: 16px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-top: 4px solid var(--bsi-teal); }
+        .kpi-card strong { font-size: 14px; color: var(--bsi-dark); margin-top: 3px; display: block; }
+        .panel { background: white; border-radius: 10px; padding: 16px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-top: 4px solid var(--bsi-teal); overflow-x: auto; }
         .panel.teller { border-top-color: var(--bsi-gold); }
         .panel.ao { border-top-color: #16A34A; }
         .panel.spv { border-top-color: #2563EB; }
@@ -29,18 +29,19 @@
         .btn-primary { background: var(--bsi-teal); color: white; width: 100%; margin-top: 12px; }
         .btn-gold { background: #D97706; color: white; width: 100%; margin-top: 12px; }
         .btn-green { background: #16A34A; color: white; width: 100%; margin-top: 12px; }
-        .btn-acc { background: #16A34A; color: white; padding: 5px 9px; font-size: 12px; }
+        .btn-acc { background: #16A34A; color: white; padding: 5px 9px; font-size: 12px; margin-right: 4px; }
         .btn-rej { background: #DC2626; color: white; padding: 5px 9px; font-size: 12px; }
         .btn-logout { background: #DC2626; color: white; padding: 6px 12px; font-size: 12px; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; min-width: 520px; }
         th, td { padding: 8px; text-align: left; border-bottom: 1px solid #E2E8F0; }
         th { background: #F1F5F9; color: #475569; }
         .status-badge { padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: bold; }
-        .AKTIF, .SUKSES, .CAIR_AKTIF, .BUKA { background: #DCFCE7; color: #166534; }
+        .AKTIF, .SUKSES, .CAIR_AKTIF, .BUKA, .DISETUJUI { background: #DCFCE7; color: #166534; }
         .PENDING_SETORAN, .MENUNGGU_ACC, .REVIEW_SPV, .MENUNGGU_ACC_BM { background: #FEF3C7; color: #92400E; }
         .TERBLOKIR, .DITOLAK, .TUTUP { background: #FEE2E2; color: #991B1B; }
         .hidden { display: none !important; }
-        #login-screen { max-width: 400px; margin: 50px auto; background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        #login-screen { max-width: 400px; margin: 40px 15px; background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        @media (min-width: 440px) { #login-screen { margin: 50px auto; } }
     </style>
 </head>
 <body>
@@ -53,15 +54,11 @@
 
 <div id="login-screen">
     <h3 style="color: var(--bsi-dark); margin-bottom: 6px;">Portal Core Banking Pegawai</h3>
-    <p style="font-size: 13px; color: #64748B; margin-bottom: 14px;">Pilih NIP & Peran Operasional Cabang:</p>
-    <select id="login-nip" style="margin-bottom: 12px;">
-        <option value="1001|CS|Aisyah (Customer Service)">1001 — Customer Service (CS)</option>
-        <option value="1002|TELLER|Budi (Teller Loket 1)">1002 — Teller (Kas & Pembayaran)</option>
-        <option value="1003|AO|Citra (Account Officer)">1003 — Account Officer (Pembiayaan)</option>
-        <option value="1004|SPV|Dedi (Supervisor / BOSM)">1004 — Supervisor / BOSM (Checker Lapis 1)</option>
-        <option value="1005|BM|Hendra (Branch Manager)">1005 — Branch Manager (Final Approver)</option>
-    </select>
-    <button class="btn-primary" onclick="login()">Masuk ke Sistem Core Banking</button>
+    <p style="font-size: 13px; color: #64748B; margin-bottom: 14px;">Masuk menggunakan Akun Operasional Cabang:</p>
+    <input type="email" id="login-email" placeholder="Email (contoh: cs@bankpbsinbi.com)" style="margin-bottom: 10px;">
+    <input type="password" id="login-password" placeholder="Kata Sandi" style="margin-bottom: 12px;">
+    <button id="btn-login" class="btn-primary" onclick="login()">Masuk ke Sistem Core Banking</button>
+    <p id="login-error" style="color: #DC2626; font-size: 12px; margin-top: 10px;"></p>
 </div>
 
 <div id="app-screen" class="container hidden">
@@ -102,12 +99,12 @@
     </div>
 
     <div id="modul-TELLER" class="panel teller hidden">
-        <div class="panel-header"><h4>Meja Teller — Kas & Transaksi</h4><span class="role-tag">LIMIT < Rp10 Jt</span></div>
+        <div class="panel-header"><h4>Meja Teller — Kas & Transaksi</h4><span class="role-tag">LIMIT &lt; Rp10 Jt</span></div>
         <div class="form-grid">
             <select id="tel-jenis">
                 <option value="OPEN_TILL">0. Buka Kas Laci (Modal Rp50 Jt)</option>
                 <option value="SETOR_TUNAI">1. Setor Tunai (Aktivasi / Tambah Saldo)</option>
-                <option value="TARIK_TUNAI">2. Tarik Tunai (10-50 Jt SPV | >50 Jt BM)</option>
+                <option value="TARIK_TUNAI">2. Tarik Tunai (10-50 Jt SPV | &gt;50 Jt BM)</option>
                 <option value="TRANSFER_SESAMA">3. Transfer Sesama Bank</option>
                 <option value="BAYAR_ANGSURAN">4. Bayar Angsuran / ZISWAF</option>
                 <option value="CLOSE_TILL">5. Tutup Kas Harian (Setor Brankas)</option>
@@ -136,3 +133,4 @@
             <input type="number" id="ao-margin" placeholder="Margin / Ujrah (Rp)">
             <input type="number" id="ao-tenor" value="12" placeholder="Tenor (Bulan)">
             <select id="ao-slik">
+                <option value="KOL 1 — Lancar">SLIK OJK: KOL 1 (Lancar)</option>
