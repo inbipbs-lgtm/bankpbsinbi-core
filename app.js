@@ -1,271 +1,151 @@
-const SB_URL = 'https://' + 'oybnzwswrnmgqqxawbtp.supabase.co';
-const SB_KEY = 'sb_publishable_obPwHMj1VbzXFkuARWE3hw_7pdsfIFX';
+const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_obFWdMjIVbzXfkWARWE3nw_7pdsfIFX';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
-let profilAktif = null;
-let tokenAktif = null;
-const rp = (angka) => 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
-
-// Fungsi bantu akses database Supabase langsung
-async function dbQuery(endpoint, method = 'GET', body = null) {
-  const headers = {
-    'apikey': SB_KEY,
-    'Authorization': 'Bearer ' + (tokenAktif || SB_KEY),
-    'Content-Type': 'application/json',
-    'Prefer': 'return=representation'
-  };
-  const opts = { method, headers };
-  if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${SB_URL}/rest/v1/${endpoint}`, opts);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Gagal akses database');
-  return data;
-}
-
-// 1. PROSES LOGIN PEGAWAI
-document.getElementById('form-login').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('btn-login');
-  const msg = document.getElementById('login-msg');
-  btn.textContent = 'Memverifikasi...';
-  btn.disabled = true;
-  msg.classList.add('hidden');
-
-  try {
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-pass').value;
-
-    const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    const authData = await res.json();
-
-    if (!res.ok) {
-      throw new Error(authData.error_description || authData.msg || 'Email atau sandi salah');
-    }
-
-    tokenAktif = authData.access_token;
-    const listPegawai = await dbQuery(`pegawai?id=eq.${authData.user.id}&select=*`);
-    
-    if (!listPegawai || listPegawai.length === 0) {
-      throw new Error(`Akun valid, tapi UID (${authData.user.id}) belum dimasukkan ke tabel pegawai!`);
-    }
-
-    profilAktif = listPegawai[0];
-    masukKeDashboard();
-  } catch (err) {
-    msg.textContent = err.message;
-    msg.classList.remove('hidden');
-    btn.textContent = 'Masuk ke Terminal Cabang';
-    btn.disabled = false;
-  }
-});
-
-function masukKeDashboard() {
-  document.getElementById('login-screen').classList.add('hidden');
-  document.getElementById('app-screen').classList.remove('hidden');
-  document.getElementById('info-pegawai').textContent = `${profilAktif.nama} (${profilAktif.jabatan}) • NIP: ${profilAktif.nip}`;
-
-  const jab = profilAktif.jabatan.toUpperCase();
-  if (jab === 'CS' || jab === 'BM') document.getElementById('modul-cs').classList.remove('hidden');
-  if (jab === 'TELLER' || jab === 'BM') document.getElementById('modul-teller').classList.remove('hidden');
-  if (jab === 'AO' || jab === 'BM') document.getElementById('modul-ao').classList.remove('hidden');
-  if (jab === 'BM') document.getElementById('modul-bm').classList.remove('hidden');
-
-  muatSemuaData();
-  setInterval(muatSemuaData, 3000);
-}
-
-function prosesLogout() {
-  location.reload();
-}
-
-// 2. MUAT DATA REAL-TIME
-async function muatSemuaData() {
-  try {
-    const listRek = await dbQuery('rekening?select=*&order=created_at.desc');
-    const listTrx = await dbQuery('transaksi?select=*&order=created_at.desc&limit=15');
-
-    document.getElementById('stat-nasabah').textContent = listRek.length;
-    const totalDpk = listRek.reduce((acc, item) => acc + Number(item.saldo), 0);
-    document.getElementById('stat-dpk').textContent = rp(totalDpk);
-
-    document.getElementById('tbody-rekening').innerHTML = listRek.map(r => `
-      <tr>
-        <td><strong>${r.no_rek}</strong></td>
-        <td>${r.nama_nasabah}</td>
-        <td>${r.produk}<br><small>${r.akad}</small></td>
-        <td><strong>${rp(r.saldo)}</strong></td>
-        <td>${r.status}</td>
-      </tr>
-    `).join('');
-
-    const pending = listTrx.filter(t => t.status === 'PENDING_BM');
-    document.getElementById('stat-pending').textContent = pending.length;
-
-    document.getElementById('daftar-otorisasi').innerHTML = pending.length === 0
-      ? '<p><small>Tidak ada transaksi menunggu otorisasi.</small></p>'
-      : pending.map(p => `
-        <div style="border:1px solid #ddd; padding:10px; border-radius:8px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-          <div><strong>${p.jenis}</strong> • Rek: ${p.rek_asal} • <strong>${rp(p.nominal)}</strong><br><small>Petugas: ${p.petugas}</small></div>
-          <button onclick="accTransaksi(${p.id}, '${p.rek_asal}', ${p.nominal})" class="btn-primary">Setujui (ACC)</button>
-        </div>
-      `).join('');
-
-    document.getElementById('tbody-transaksi').innerHTML = listTrx.map(t => `
-      <tr>
-        <td>${t.kode_ref}</td>
-        <td>${t.jenis}</td>
-        <td>${t.rek_asal || '-'} ${t.rek_tujuan ? '→ ' + t.rek_tujuan : ''}</td>
-        <td>${rp(t.nominal)}</td>
-        <td><strong>${t.status}</strong></td>
-        <td><button onclick='tampilStruk(${JSON.stringify(t)})' class="btn-outline">Resi</button></td>
-      </tr>
-    `).join('');
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-// 3. CUSTOMER SERVICE
-document.getElementById('form-cs').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try {
-    const [produk, akad] = document.getElementById('cs-produk').value.split('|');
-    const setoran = Number(document.getElementById('cs-setoran').value);
-    const noRek = '710' + Math.floor(1000000 + Math.random() * 9000000);
-
-    await dbQuery('rekening', 'POST', {
-      no_rek: noRek,
-      nik: document.getElementById('cs-nik').value,
-      nama_nasabah: document.getElementById('cs-nama').value,
-      ibu_kandung: document.getElementById('cs-ibu').value,
-      no_hp: document.getElementById('cs-hp').value,
-      produk, akad, saldo: setoran
-    });
-
-    const trx = {
-      kode_ref: 'CS-' + Date.now().toString().slice(-6),
-      jenis: 'PEMBUKAAN REKENING',
-      rek_asal: noRek, nominal: setoran,
-      keterangan: `Setoran awal ${produk}`,
-      status: 'BERHASIL', petugas: profilAktif.nama
-    };
-    await dbQuery('transaksi', 'POST', trx);
-    e.target.reset();
-    tampilStruk(trx);
+function login() {
+    const val = document.getElementById('login-nip').value.split('|');
+    currentUser = { nip: val[0], role: val[1], nama: val[2] };
+    document.getElementById('user-info').innerText = `${currentUser.nama} | NIP: ${currentUser.nip}`;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app-screen').classList.remove('hidden');
+    document.getElementById('btn-logout').classList.remove('hidden');
+    ['CS', 'TELLER', 'AO', 'SPV', 'BM'].forEach(r => document.getElementById('modul-' + r).classList.add('hidden'));
+    document.getElementById('modul-' + currentUser.role).classList.remove('hidden');
     muatSemuaData();
-  } catch (err) { alert('Gagal: ' + err.message); }
-});
-
-// 4. TELLER
-document.getElementById('form-teller').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try {
-    const jenis = document.getElementById('tl-jenis').value;
-    const rekAsal = document.getElementById('tl-rek-asal').value.trim();
-    const rekTujuan = document.getElementById('tl-rek-tujuan').value.trim();
-    const nominal = Number(document.getElementById('tl-nominal').value);
-    const ket = document.getElementById('tl-ket').value;
-
-    const listAsal = await dbQuery(`rekening?no_rek=eq.${rekAsal}&select=*`);
-    if (!listAsal.length) return alert('Nomor rekening asal tidak ditemukan!');
-    const nasabah = listAsal[0];
-
-    if (jenis === 'TARIK TUNAI' && nominal >= 10000000) {
-      if (Number(nasabah.saldo) < nominal) return alert('Saldo nasabah tidak mencukupi!');
-      await dbQuery('transaksi', 'POST', {
-        kode_ref: 'TL-' + Date.now().toString().slice(-6),
-        jenis, rek_asal: rekAsal, nominal, keterangan: ket,
-        status: 'PENDING_BM', petugas: profilAktif.nama
-      });
-      alert('Nominal >= Rp 10 Juta masuk ke antrean otorisasi Branch Manager!');
-      e.target.reset();
-      return muatSemuaData();
-    }
-
-    let saldoBaru = Number(nasabah.saldo);
-    if (jenis === 'SETOR TUNAI') saldoBaru += nominal;
-    else if (jenis === 'TARIK TUNAI') {
-      if (saldoBaru < nominal) return alert('Saldo tidak cukup!');
-      saldoBaru -= nominal;
-    } else if (jenis === 'TRANSFER') {
-      if (!rekTujuan) return alert('Masukkan rekening tujuan!');
-      const listTuj = await dbQuery(`rekening?no_rek=eq.${rekTujuan}&select=*`);
-      if (!listTuj.length) return alert('Rekening tujuan tidak ditemukan!');
-      if (saldoBaru < nominal) return alert('Saldo pengirim tidak cukup!');
-      saldoBaru -= nominal;
-      await dbQuery(`rekening?no_rek=eq.${rekTujuan}`, 'PATCH', { saldo: Number(listTuj[0].saldo) + nominal });
-    }
-
-    await dbQuery(`rekening?no_rek=eq.${rekAsal}`, 'PATCH', { saldo: saldoBaru });
-    const trx = {
-      kode_ref: 'TL-' + Date.now().toString().slice(-6),
-      jenis, rek_asal: rekAsal, rek_tujuan: rekTujuan || null,
-      nominal, keterangan: ket, status: 'BERHASIL', petugas: profilAktif.nama
-    };
-    await dbQuery('transaksi', 'POST', trx);
-    e.target.reset();
-    tampilStruk(trx);
-    muatSemuaData();
-  } catch (err) { alert('Gagal: ' + err.message); }
-});
-
-// 5. OTORISASI BM
-async function accTransaksi(idTrx, noRek, nominal) {
-  try {
-    const listAsal = await dbQuery(`rekening?no_rek=eq.${noRek}&select=*`);
-    if (!listAsal.length || Number(listAsal[0].saldo) < nominal) return alert('Saldo tidak cukup!');
-    await dbQuery(`rekening?no_rek=eq.${noRek}`, 'PATCH', { saldo: Number(listAsal[0].saldo) - nominal });
-    await dbQuery(`transaksi?id=eq.${idTrx}`, 'PATCH', { status: 'BERHASIL' });
-    alert('Transaksi berhasil diotorisasi!');
-    muatSemuaData();
-  } catch (err) { alert('Gagal ACC: ' + err.message); }
+    db.channel('bsi-live').on('postgres_changes', { event: '*', schema: 'public' }, () => muatSemuaData()).subscribe();
 }
 
-// 6. ACCOUNT OFFICER
-document.getElementById('form-ao').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try {
-    const noRek = document.getElementById('ao-rek').value.trim();
-    const akad = document.getElementById('ao-akad').value;
-    const pokok = Number(document.getElementById('ao-pokok').value);
+function logout() { location.reload(); }
+function toggleFormCS() {
+    const aksi = document.getElementById('cs-aksi').value;
+    document.getElementById('form-cs-buka').classList.toggle('hidden', aksi !== 'BUKA_REK');
+    document.getElementById('cs-norek-existing').classList.toggle('hidden', aksi === 'BUKA_REK');
+}
+
+async function prosesCS() {
+    const aksi = document.getElementById('cs-aksi').value;
+    const ref = 'CS-' + Date.now().toString().slice(-7);
+    if (aksi === 'BUKA_REK') {
+        const nik = document.getElementById('cs-nik').value;
+        const nama = document.getElementById('cs-nama').value;
+        if (!nik || !nama) return alert('NIK dan Nama wajib diisi!');
+        const norek = '71' + Math.floor(10000000 + Math.random() * 90000000);
+        const cif = 'CIF' + Math.floor(100000 + Math.random() * 900000);
+        await db.from('rekening_nasabah').insert([{
+            no_rekening: norek, no_cif: cif, nik, nama_lengkap: nama,
+            nama_ibu_kandung: document.getElementById('cs-ibu').value,
+            no_hp: document.getElementById('cs-hp').value,
+            alamat: document.getElementById('cs-alamat').value,
+            produk_akad: document.getElementById('cs-produk').value,
+            saldo: 0, status_rekening: 'PENDING_SETORAN', created_by: currentUser.nip
+        }]);
+        await catatLog(ref, 'BUKA_REKENING', norek, 0, 'Non-Kas (CIF Baru)', 'Menunggu Setor Awal Teller', currentUser.nip, '-');
+        alert(`Rekening ${norek} terbentuk! Arahkan nasabah ke Teller untuk Setor Awal.`);
+    } else {
+        const norek = document.getElementById('cs-norek-existing').value;
+        if (!norek) return alert('Masukkan Nomor Rekening!');
+        if (aksi === 'BLOKIR') {
+            await db.from('rekening_nasabah').update({ status_rekening: 'TERBLOKIR' }).eq('no_rekening', norek);
+            await catatLog(ref, 'BLOKIR_REKENING', norek, 0, 'Rekening Dikunci', 'Permintaan Nasabah', currentUser.nip, '-');
+            alert('Rekening DIBLOKIR.');
+        } else if (aksi === 'AKTIVASI_DIGITAL') {
+            await db.from('rekening_nasabah').update({ fasilitas_kartu: 'ATM GPN AKTIF', mbanking_aktif: true }).eq('no_rekening', norek);
+            await catatLog(ref, 'AKTIVASI_MBANKING', norek, 0, 'E-Channel Aktif', 'Kartu & M-Banking', currentUser.nip, '-');
+            alert('ATM & M-Banking Aktif.');
+        } else {
+            await db.from('antrean_otorisasi').insert([{ kode_ref: ref, modul_asal: 'CS', jenis_aksi: aksi, no_rekening: norek, nominal: 0, maker_nip: currentUser.nip, target_approver: 'SPV' }]);
+            alert(`Permintaan ${aksi} masuk ke antrean SPV.`);
+        }
+    }
+}
+
+async function prosesTeller() {
+    const jenis = document.getElementById('tel-jenis').value;
+    const norek = document.getElementById('tel-norek').value;
+    const tujuan = document.getElementById('tel-tujuan').value;
+    const nominal = Number(document.getElementById('tel-nominal').value);
+    const ref = 'TRX-' + Date.now().toString().slice(-7);
+
+    if (jenis === 'OPEN_TILL') {
+        const { data: v } = await db.from('manajemen_kas').select('*').eq('id', 'VAULT_CABANG').single();
+        await db.from('manajemen_kas').update({ saldo_fisik: Number(v.saldo_fisik) - 50000000 }).eq('id', 'VAULT_CABANG');
+        await db.from('manajemen_kas').update({ saldo_fisik: 50000000, status_kas: 'BUKA' }).eq('id', 'TILL_1002');
+        await catatLog(ref, 'OPEN_TILL', '-', 50000000, '(D) Kas Laci Teller', '(K) Brankas Vault', currentUser.nip, 'AUTO');
+        return alert('Kas Teller dibuka dengan modal Rp50.000.000.');
+    }
+    if (jenis === 'CLOSE_TILL') {
+        const { data: t } = await db.from('manajemen_kas').select('*').eq('id', 'TILL_1002').single();
+        const { data: v } = await db.from('manajemen_kas').select('*').eq('id', 'VAULT_CABANG').single();
+        await db.from('manajemen_kas').update({ saldo_fisik: Number(v.saldo_fisik) + Number(t.saldo_fisik) }).eq('id', 'VAULT_CABANG');
+        await db.from('manajemen_kas').update({ saldo_fisik: 0, status_kas: 'TUTUP' }).eq('id', 'TILL_1002');
+        await catatLog(ref, 'CLOSE_TILL', '-', t.saldo_fisik, '(D) Brankas Vault', '(K) Kas Laci Teller', currentUser.nip, 'AUTO');
+        return alert('Kas Teller ditutup.');
+    }
+    if (!norek || nominal <= 0) return alert('Rekening & Nominal wajib diisi!');
+    const { data: rek } = await db.from('rekening_nasabah').select('*').eq('no_rekening', norek).single();
+    if (!rek || rek.status_rekening === 'TERBLOKIR' || rek.status_rekening === 'TUTUP') return alert('Rekening tidak valid / terblokir!');
+
+    if (jenis === 'SETOR_TUNAI') {
+        await db.from('rekening_nasabah').update({ saldo: Number(rek.saldo) + nominal, status_rekening: 'AKTIF' }).eq('no_rekening', norek);
+        await catatLog(ref, 'SETOR_TUNAI', norek, nominal, '(D) Kas Teller', `(K) ${rek.produk_akad}`, currentUser.nip, '-');
+        alert(`Setor Tunai ${rupiah(nominal)} SUKSES.`);
+    } else if (jenis === 'TARIK_TUNAI' || jenis === 'TRANSFER_SESAMA') {
+        if (Number(rek.saldo) < nominal) return alert('Saldo tidak cukup!');
+        if (nominal >= 10000000) {
+            const target = nominal > 50000000 ? 'BM' : 'SPV';
+            await db.from('antrean_otorisasi').insert([{ kode_ref: ref, modul_asal: 'TELLER', jenis_aksi: jenis, no_rekening: norek, no_rekening_tujuan: tujuan, nominal, maker_nip: currentUser.nip, target_approver: target }]);
+            return alert(`Nominal >= 10 Jt! Masuk antrean ACC ${target}.`);
+        }
+        await eksekusiDebit(ref, jenis, rek, tujuan, nominal, currentUser.nip, '-');
+        alert(`Transaksi ${jenis} ${rupiah(nominal)} SUKSES.`);
+    } else if (jenis === 'BAYAR_ANGSURAN') {
+        await catatLog(ref, 'BAYAR_ANGSURAN', norek, nominal, '(D) Kas Teller', '(K) Piutang Syariah', currentUser.nip, '-');
+        alert('Pembayaran Angsuran/ZISWAF tercatat.');
+    }
+}
+
+async function eksekusiDebit(ref, jenis, rek, tujuan, nominal, maker, checker) {
+    await db.from('rekening_nasabah').update({ saldo: Number(rek.saldo) - nominal }).eq('no_rekening', rek.no_rekening);
+    if (jenis === 'TRANSFER_SESAMA' && tujuan) {
+        const { data: rt } = await db.from('rekening_nasabah').select('*').eq('no_rekening', tujuan).single();
+        if (rt) await db.from('rekening_nasabah').update({ saldo: Number(rt.saldo) + nominal }).eq('no_rekening', tujuan);
+    }
+    await catatLog(ref, jenis, rek.no_rekening, nominal, `(D) ${rek.produk_akad}`, '(K) Kas / Rek Tujuan', maker, checker);
+}
+
+async function prosesAO() {
+    const norek = document.getElementById('ao-norek').value;
+    const plafon = Number(document.getElementById('ao-plafon').value);
     const margin = Number(document.getElementById('ao-margin').value);
     const tenor = Number(document.getElementById('ao-tenor').value);
-
-    const listAsal = await dbQuery(`rekening?no_rek=eq.${noRek}&select=*`);
-    if (!listAsal.length) return alert('Rekening pencairan tidak ditemukan!');
-    });
-    await dbQuery(`rekening?no_rek=eq.${noRek}`, 'PATCH', { saldo: Number(listAsal[0].saldo) + pokok });
-
-    const trx = {
-      kode_ref: 'AO-' + Date.now().toString().slice(-6),
-      jenis: 'PENCAIRAN ' + akad.toUpperCase(),
-      rek_asal: noRek, nominal: pokok,
-      keterangan: `Tenor ${tenor} bln | Margin ${rp(margin)}`,
-      status: 'BERHASIL', petugas: profilAktif.nama
-    };
-    await dbQuery('transaksi', 'POST', trx);
-    e.target.reset();
-    tampilStruk(trx);
-    muatSemuaData();
-  } catch (err) { alert('Gagal: ' + err.message); }
-});
-
-function tampilStruk(trx) {
-  document.getElementById('konten-struk').innerHTML = `
-    <div><strong>NO. REF :</strong> ${trx.kode_ref}</div>
-    <div><strong>JENIS   :</strong> ${trx.jenis}</div>
-    <div><strong>REKENING:</strong> ${trx.rek_asal || '-'}</div>
-    ${trx.rek_tujuan ? `<div><strong>TUJUAN  :</strong> ${trx.rek_tujuan}</div>` : ''}
-    <div><strong>NOMINAL :</strong> ${rp(trx.nominal)}</div>
-    <div><strong>STATUS  :</strong> ${trx.status}</div>
-    <div><strong>PETUGAS :</strong> ${trx.petugas}</div>
-  `;
-  document.getElementById('modal-struk').classList.remove('hidden');
+    const agunan = document.getElementById('ao-agunan').value;
+    if (!norek || plafon <= 0 || !agunan) return alert('Data pembiayaan wajib lengkap!');
+    const angsuran = Math.round((plafon + margin) / tenor);
+    const kode = 'FIN-' + Date.now().toString().slice(-7);
+    await db.from('pembiayaan_syariah').insert([{
+        kode_akad: kode, no_rekening_nasabah: norek, jenis_akad: document.getElementById('ao-akad').value,
+        plafon_pokok: plafon, margin_ujrah_nisbah: margin, tenor_bulan: tenor,
+        angsuran_per_bulan: angsuran, detail_agunan: agunan, slik_ojk: document.getElementById('ao-slik').value,
+        ao_nip: currentUser.nip, status_pembiayaan: 'REVIEW_SPV'
+    }]);
+    alert(`Proposal ${kode} terkirim ke SPV untuk verifikasi!`);
 }
 
-function tutupStruk() {
-  document.getElementById('modal-struk').classList.add('hidden');
+async function keputusanOtorisasi(id, setuju) {
+    const { data: item } = await db.from('antrean_otorisasi').select('*').eq('id', id).single();
+    if (!setuju) {
+        await db.from('antrean_otorisasi').update({ status: 'DITOLAK', approver_nip: currentUser.nip }).eq('id', id);
+        return alert('Transaksi DITOLAK.');
+    }
+    const { data: rek } = await db.from('rekening_nasabah').select('*').eq('no_rekening', item.no_rekening).single();
+    if (item.jenis_aksi === 'BUKA_BLOKIR') await db.from('rekening_nasabah').update({ status_rekening: 'AKTIF' }).eq('no_rekening', item.no_rekening);
+    else if (item.jenis_aksi === 'TUTUP_REK') await db.from('rekening_nasabah').update({ status_rekening: 'TUTUP', saldo: 0 }).eq('no_rekening', item.no_rekening);
+    else await eksekusiDebit(item.kode_ref, item.jenis_aksi, rek, item.no_rekening_tujuan, Number(item.nominal), item.maker_nip, currentUser.nip);
+    await db.from('antrean_otorisasi').update({ status: 'DISETUJUI', approver_nip: currentUser.nip }).eq('id', id);
+    alert('Otorisasi BERHASIL!');
 }
+
+async function reviewPembiayaanSPV(id, lolos) {
+    await db.from('pembiayaan_syariah').update({ status_pembiayaan: lolos ? 'MENUNGGU_ACC_BM' : 'DITOLAK', spv_nip: currentUser.nip }).eq('id', id);
