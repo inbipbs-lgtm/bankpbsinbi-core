@@ -1,171 +1,143 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BANKPBSINBI — Core Banking Syariah Real-Time</title>
-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-    <style>
-        :root { --bsi-teal: #00A39D; --bsi-dark: #006B68; --bsi-gold: #F8AD3C; --bg: #F3F6F9; --text: #1E293B; }
-        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-        body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
-        header { background: linear-gradient(135deg, var(--bsi-dark), var(--bsi-teal)); color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
-        .badge-live { background: var(--bsi-gold); color: #000; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 12px; margin-left: 8px; }
-        .container { max-width: 1200px; margin: 18px auto; padding: 0 15px; }
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
-        .kpi-card { background: white; padding: 12px; border-radius: 8px; border-left: 4px solid var(--bsi-teal); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .kpi-card small { color: #64748B; font-size: 11px; display: block; }
-        .kpi-card strong { font-size: 14px; color: var(--bsi-dark); margin-top: 3px; display: block; }
-        .panel { background: white; border-radius: 10px; padding: 16px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-top: 4px solid var(--bsi-teal); overflow-x: auto; }
-        .panel.teller { border-top-color: var(--bsi-gold); }
-        .panel.ao { border-top-color: #16A34A; }
-        .panel.spv { border-top-color: #2563EB; }
-        .panel.bm { border-top-color: #7C3AED; }
-        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 8px; }
-        .role-tag { font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 6px; background: #E0F2FE; color: #0369A1; }
-        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-        input, select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 14px; background: #F8FAFC; }
-        button { padding: 10px 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
-        .btn-primary { background: var(--bsi-teal); color: white; width: 100%; margin-top: 12px; }
-        .btn-gold { background: #D97706; color: white; width: 100%; margin-top: 12px; }
-        .btn-green { background: #16A34A; color: white; width: 100%; margin-top: 12px; }
-        .btn-acc { background: #16A34A; color: white; padding: 5px 9px; font-size: 12px; margin-right: 4px; }
-        .btn-rej { background: #DC2626; color: white; padding: 5px 9px; font-size: 12px; }
-        .btn-logout { background: #DC2626; color: white; padding: 6px 12px; font-size: 12px; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; min-width: 520px; }
-        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #E2E8F0; }
-        th { background: #F1F5F9; color: #475569; }
-        .status-badge { padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: bold; }
-        .AKTIF, .SUKSES, .CAIR_AKTIF, .BUKA, .DISETUJUI { background: #DCFCE7; color: #166534; }
-        .PENDING_SETORAN, .MENUNGGU_ACC, .REVIEW_SPV, .MENUNGGU_ACC_BM { background: #FEF3C7; color: #92400E; }
-        .TERBLOKIR, .DITOLAK, .TUTUP { background: #FEE2E2; color: #991B1B; }
-        .hidden { display: none !important; }
-        #login-screen { max-width: 400px; margin: 40px 15px; background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        @media (min-width: 440px) { #login-screen { margin: 50px auto; } }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BANKPBSINBI — Live Core Syariah</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <link href="https://cloudflare.com" rel="stylesheet">
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed; left: 0; top: 0; width: 100%;
+        background: white; color: black; padding: 20px;
+      }
+      .no-print { display: none !important; }
+    }
+    .inbi-teal { background-color: #00A39D; }
+    .inbi-teal-dark { background-color: #006B66; }
+  </style>
 </head>
-<body>
-<header>
-    <div><strong>BANKPBSINBI</strong> <span class="badge-live">LIVE CORE SYARIAH</span>
-        <div id="user-info" style="font-size: 12px; opacity: 0.9;">Silakan Login Pegawai</div>
-    </div>
-    <button id="btn-logout" class="btn-logout hidden" onclick="logout()">Keluar</button>
-</header>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
 
-<div id="login-screen">
-    <h3 style="color: var(--bsi-dark); margin-bottom: 6px;">Portal Core Banking Pegawai</h3>
-    <p style="font-size: 13px; color: #64748B; margin-bottom: 14px;">Masuk menggunakan Akun Operasional Cabang:</p>
-    <input type="email" id="login-email" placeholder="Email (contoh: cs@bankpbsinbi.com)" style="margin-bottom: 10px;">
-    <input type="password" id="login-password" placeholder="Kata Sandi" style="margin-bottom: 12px;">
-    <button id="btn-login" class="btn-primary" onclick="login()">Masuk ke Sistem Core Banking</button>
-    <p id="login-error" style="color: #DC2626; font-size: 12px; margin-top: 10px;"></p>
-</div>
-
-<div id="app-screen" class="container hidden">
-    <div class="kpi-grid">
-        <div class="kpi-card"><small>Total Nasabah (CIF)</small><strong id="kpi-nasabah">0</strong></div>
-        <div class="kpi-card"><small>Total Dana Pihak Ketiga</small><strong id="kpi-dpk">Rp 0</strong></div>
-        <div class="kpi-card"><small>Total Pembiayaan Cair</small><strong id="kpi-pembiayaan">Rp 0</strong></div>
-        <div class="kpi-card"><small>Brankas / Kas Teller</small><strong id="kpi-kas">Rp 0 / Rp 0</strong></div>
-        <div class="kpi-card"><small>Antrean ACC (SPV / BM)</small><strong id="kpi-antrean">0 / 0</strong></div>
-    </div>
-
-    <div id="modul-CS" class="panel hidden">
-        <div class="panel-header"><h4>Meja Customer Service</h4><span class="role-tag">MAKER: CS</span></div>
-        <div class="form-grid">
-            <select id="cs-aksi" onchange="toggleFormCS()">
-                <option value="BUKA_REK">1. Buka CIF & Rekening Baru</option>
-                <option value="BLOKIR">2. Blokir Rekening Nasabah</option>
-                <option value="BUKA_BLOKIR">3. Ajukan Buka Blokir (ACC SPV)</option>
-                <option value="AKTIVASI_DIGITAL">4. Cetak ATM & Aktivasi M-Banking</option>
-                <option value="TUTUP_REK">5. Ajukan Tutup Rekening (ACC SPV)</option>
-            </select>
-            <input type="text" id="cs-norek-existing" class="hidden" placeholder="No. Rekening Nasabah">
+  <!-- ==================== 1. HALAMAN LOGIN & QUICK ROLEPLAY ==================== -->
+  <div id="loginView" class="min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-br from-teal-900 via-teal-800 to-emerald-950">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-6 text-center border-b border-slate-100">
+        <img src="logo-inbi.png" alt="Logo BANKPBSINBI" class="w-20 h-20 mx-auto object-contain mb-3 rounded-lg shadow-sm" />
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold tracking-wider mb-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> LIVE CORE SYARIAH R24
         </div>
-        <div id="form-cs-buka" class="form-grid" style="margin-top:10px;">
-            <input type="text" id="cs-nik" maxlength="16" placeholder="NIK KTP (16 Digit)">
-            <input type="text" id="cs-nama" placeholder="Nama Lengkap KTP">
-            <input type="text" id="cs-ibu" placeholder="Nama Ibu Kandung">
-            <input type="text" id="cs-hp" placeholder="No. HP / WA">
-            <select id="cs-produk">
-                <option value="Tabungan Easy Wadiah">Tabungan Easy Wadiah</option>
-                <option value="Tabungan Easy Mudharabah">Tabungan Easy Mudharabah</option>
-                <option value="Tabungan Haji INBI">Tabungan Haji INBI</option>
-                <option value="Deposito Mudharabah">Deposito Mudharabah</option>
-            </select>
-            <input type="text" id="cs-alamat" placeholder="Alamat Domisili">
+        <h1 class="text-2xl font-extrabold text-teal-900 tracking-tight">BANKPBSINBI</h1>
+        <p class="text-xs text-slate-500">Portal Core Banking Terpadu Cabang Utama (KC-001)</p>
+      </div>
+
+      <form id="loginForm" class="p-6 space-y-4">
+        <div id="loginAlert" class="hidden p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200"></div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Email Anonim Pegawai</label>
+          <input type="email" id="loginEmail" required placeholder="contoh: csr@bankpbsinbi.com"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
         </div>
-        <button class="btn-primary" onclick="prosesCS()">Eksekusi Layanan CS</button>
-    </div>
-
-    <div id="modul-TELLER" class="panel teller hidden">
-        <div class="panel-header"><h4>Meja Teller — Kas & Transaksi</h4><span class="role-tag">LIMIT &lt; Rp10 Jt</span></div>
-        <div class="form-grid">
-            <select id="tel-jenis">
-                <option value="OPEN_TILL">0. Buka Kas Laci (Modal Rp50 Jt)</option>
-                <option value="SETOR_TUNAI">1. Setor Tunai (Aktivasi / Tambah Saldo)</option>
-                <option value="TARIK_TUNAI">2. Tarik Tunai (10-50 Jt SPV | &gt;50 Jt BM)</option>
-                <option value="TRANSFER_SESAMA">3. Transfer Sesama Bank</option>
-                <option value="BAYAR_ANGSURAN">4. Bayar Angsuran / ZISWAF</option>
-                <option value="CLOSE_TILL">5. Tutup Kas Harian (Setor Brankas)</option>
-            </select>
-            <input type="text" id="tel-norek" placeholder="No. Rekening Nasabah">
-            <input type="text" id="tel-tujuan" placeholder="No. Rek Tujuan (Jika Transfer)">
-            <input type="number" id="tel-nominal" placeholder="Nominal (Rp)">
-            <input type="text" id="tel-ket" placeholder="Keterangan Transaksi">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kata Sandi</label>
+          <input type="password" id="loginPassword" required value="inbi1234"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" />
         </div>
-        <button class="btn-gold" onclick="prosesTeller()">Eksekusi Transaksi Teller</button>
-    </div>
+        <button type="submit" id="btnLogin"
+          class="w-full py-2.5 rounded-lg inbi-teal hover:bg-teal-700 text-white font-bold text-sm shadow-md transition">
+          <i class="fas fa-sign-in-alt mr-2"></i> Masuk ke Meja Kerja
+        </button>
+      </form>
 
-    <div id="modul-AO" class="panel ao hidden">
-        <div class="panel-header"><h4>Meja Account Officer — Pembiayaan</h4><span class="role-tag">MAKER: AO</span></div>
-        <div class="form-grid">
-            <input type="text" id="ao-norek" placeholder="No. Rekening Nasabah">
-            <select id="ao-akad">
-                <option value="Murabahah (Jual Beli)">Murabahah (Jual Beli)</option>
-                <option value="Musyarakah (Bagi Hasil)">Musyarakah (Bagi Hasil)</option>
-                <option value="Mudharabah (Investasi)">Mudharabah (Investasi)</option>
-                <option value="Ijarah (Multijasa)">Ijarah (Multijasa / Sewa)</option>
-                <option value="Rahn (Gadai Emas)">Rahn (Gadai Emas)</option>
-                <option value="Qardh (Dana Talangan)">Qardh (Dana Talangan)</option>
-            </select>
-            <input type="number" id="ao-plafon" placeholder="Plafon Pokok (Rp)">
-            <input type="number" id="ao-margin" placeholder="Margin / Ujrah (Rp)">
-            <input type="number" id="ao-tenor" value="12" placeholder="Tenor (Bulan)">
-            <select id="ao-slik">
-                <option value="KOL 1 — Lancar">SLIK OJK: KOL 1 (Lancar)</option>
-                <option value="KOL 2 — DPK">SLIK OJK: KOL 2 (Dalam Perhatian Khusus)</option>
-                <option value="KOL 5 — Macet">SLIK OJK: KOL 5 (Macet - Tolak)</option>
-            </select>
-            <input type="text" id="ao-agunan" placeholder="Detail Agunan / Jaminan">
+      <!-- MENU QUICK ROLEPLAY 12 JABATAN -->
+      <div class="bg-slate-50 px-5 py-4 border-t border-slate-200">
+        <p class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2 text-center">
+          <i class="fas fa-users-cog text-teal-600 mr-1"></i> Quick Roleplay Switcher (Klik Meja Jabatan)
+        </p>
+        <div class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1 text-[11px]" id="roleplayButtons">
+          <!-- Diisi otomatis oleh app.js -->
         </div>
-        <button class="btn-green" onclick="prosesAO()">Ajukan Pembiayaan ke SPV</button>
+      </div>
+    </div>
+    <p class="text-teal-200/80 text-[11px] mt-4">BANKPBSINBI Core Engine • Real-Time Postgres Sync</p>
+  </div>
+
+  <!-- ==================== 2. WORKSPACE UTAMA PEGAWAI ==================== -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <header class="inbi-teal-dark text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <img src="logo-inbi.png" class="w-10 h-10 bg-white p-1 rounded-lg object-contain" />
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold tracking-wide text-sm md:text-base">BANKPBSINBI</span>
+              <span id="branchStatusBadge" class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500 text-white">CABANG: OPEN</span>
+            </div>
+            <p class="text-[11px] text-teal-100">Tgl Sistem: <strong id="sysDateDisplay">-</strong> | Kurs Emas: <strong id="goldPriceDisplay">-</strong>/gr</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <p id="userNameDisplay" class="text-xs font-bold leading-tight">-</p>
+            <span id="userRoleBadge" class="inline-block px-2 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold text-[10px]">ROLE</span>
+          </div>
+          <button onclick="logoutUser()" title="Keluar / Ganti Meja" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-xs font-bold shadow">
+            <i class="fas fa-power-off"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- MENU NAVIGASI DINAMIS PER JABATAN -->
+      <nav class="bg-teal-950/90 border-t border-teal-700/50 overflow-x-auto">
+        <div id="roleNavMenu" class="max-w-7xl mx-auto px-4 flex space-x-1 py-1.5 text-xs whitespace-nowrap">
+          <!-- Tab menu khusus jabatan dimuat dinamis -->
+        </div>
+      </nav>
+    </header>
+
+    <!-- NOTIFIKASI REAL-TIME TOAST -->
+    <div id="realtimeToast" class="hidden fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border-l-4 border-amber-400 text-xs">
+      <div class="flex items-start gap-2.5">
+        <i class="fas fa-bell text-amber-400 mt-0.5"></i>
+        <div>
+          <p class="font-bold text-amber-300" id="toastTitle">Update Real-Time</p>
+          <p class="text-slate-200 mt-0.5" id="toastMsg">-</p>
+        </div>
+      </div>
     </div>
 
-    <div id="modul-SPV" class="panel spv hidden">
-        <div class="panel-header"><h4>Meja Supervisor / BOSM — Checker Lapis 1</h4><span class="role-tag">OTORISATOR HARIAN</span></div>
-        <h5 style="margin-bottom:6px; color:#1E40AF;">1. Antrean Otorisasi CS &amp; Teller (Limit 10–50 Jt)</h5>
-        <table><thead><tr><th>Kode</th><th>Modul</th><th>Aksi</th><th>Rekening</th><th>Nominal</th><th>Aksi ACC</th></tr></thead><tbody id="tabel-acc-spv"></tbody></table>
-        <h5 style="margin:14px 0 6px; color:#1E40AF;">2. Verifikasi Berkas Pembiayaan AO (Sebelum ke BM)</h5>
-        <table><thead><tr><th>Kode</th><th>Rekening</th><th>Akad</th><th>Plafon</th><th>SLIK</th><th>Verifikasi</th></tr></thead><tbody id="tabel-pembiayaan-spv"></tbody></table>
-    </div>
+    <!-- KONTEN UTAMA DINAMIS -->
+    <main id="workspaceContent" class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-4">
+      <!-- Konten kerja sesuai jabatan & menu aktif -->
+    </main>
+  </div>
 
-    <div id="modul-BM" class="panel bm hidden">
-        <div class="panel-header"><h4>Meja Branch Manager — Final Approver</h4><span class="role-tag">KEPALA CABANG</span></div>
-        <h5 style="margin-bottom:6px; color:#5B21B6;">1. Antrean Otorisasi Limit Besar (&gt; Rp50 Jt)</h5>
-        <table><thead><tr><th>Kode</th><th>Modul</th><th>Aksi</th><th>Rekening</th><th>Nominal</th><th>Keputusan</th></tr></thead><tbody id="tabel-acc-bm"></tbody></table>
-        <h5 style="margin:14px 0 6px; color:#5B21B6;">2. Persetujuan Akhir Pencairan Pembiayaan</h5>
-        <table><thead><tr><th>Kode</th><th>Rekening</th><th>Akad</th><th>Plafon</th><th>Angsuran/Bln</th><th>Pencairan</th></tr></thead><tbody id="tabel-pembiayaan-bm"></tbody></table>
-    </div>
+  <!-- ==================== 3. MODAL CETAK STRUK & DOKUMEN RESMI ==================== -->
+  <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 bg-teal-800 text-white flex justify-between items-center no-print">
+        <span class="font-bold text-xs"><i class="fas fa-print mr-1.5"></i> Bukti Transaksi / Dokumen Resmi BANKPBSINBI</span>
+        <button onclick="closeReceipt()" class="text-white hover:text-amber-300"><i class="fas fa-times"></i></button>
+      </div>
+      
+      <div id="printArea" class="p-6 overflow-y-auto text-xs font-mono text-slate-800 space-y-3">
+        <!-- Isi struk resmi berlogo logo-inbi.png -->
+      </div>
 
-    <div class="panel">
-        <div class="panel-header"><h4>Data Rekening Nasabah &amp; Jurnal Transaksi Real-Time</h4><span class="role-tag">LIVE DATABASE</span></div>
-        <table><thead><tr><th>No. Rekening</th><th>CIF</th><th>Nama Nasabah</th><th>Produk Akad</th><th>Saldo</th><th>Status</th></tr></thead><tbody id="tabel-rekening"></tbody></table>
-        <h5 style="margin:16px 0 6px; color:#475569;">Log Jurnal Akuntansi &amp; Audit Trail</h5>
-        <table><thead><tr><th>Ref</th><th>Jenis</th><th>Rekening</th><th>Nominal</th><th>Jurnal (D/K)</th><th>Oleh</th></tr></thead><tbody id="tabel-jurnal"></tbody></table>
+      <div class="p-3 bg-slate-100 border-t flex gap-2 justify-end no-print">
+        <button onclick="closeReceipt()" class="px-4 py-2 rounded-lg bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold text-xs">Tutup</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg inbi-teal hover:bg-teal-700 text-white font-bold text-xs shadow">
+          <i class="fas fa-print mr-1"></i> Cetak / Simpan PDF
+        </button>
+      </div>
     </div>
-</div>
+  </div>
 
-<script src="app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
