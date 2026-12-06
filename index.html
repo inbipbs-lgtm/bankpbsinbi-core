@@ -134,3 +134,38 @@
             <input type="number" id="ao-tenor" value="12" placeholder="Tenor (Bulan)">
             <select id="ao-slik">
                 <option value="KOL 1 — Lancar">SLIK OJK: KOL 1 (Lancar)</option>
+                <option value="KOL 2 — DPK">SLIK OJK: KOL 2 (Dalam Perhatian Khusus)</option>
+                <option value="KOL 5 — Macet">SLIK OJK: KOL 5 (Macet - Tolak)</option>
+            </select>
+            <input type="text" id="ao-agunan" placeholder="Detail Agunan / Jaminan">
+        </div>
+        <button class="btn-green" onclick="prosesAO()">Ajukan Pembiayaan ke SPV</button>
+    </div>
+
+    <div id="modul-SPV" class="panel spv hidden">
+        <div class="panel-header"><h4>Meja Supervisor / BOSM — Checker Lapis 1</h4><span class="role-tag">OTORISATOR HARIAN</span></div>
+        <h5 style="margin-bottom:6px; color:#1E40AF;">1. Antrean Otorisasi CS &amp; Teller (Limit 10–50 Jt)</h5>
+        <table><thead><tr><th>Kode</th><th>Modul</th><th>Aksi</th><th>Rekening</th><th>Nominal</th><th>Aksi ACC</th></tr></thead><tbody id="tabel-acc-spv"></tbody></table>
+        <h5 style="margin:14px 0 6px; color:#1E40AF;">2. Verifikasi Berkas Pembiayaan AO (Sebelum ke BM)</h5>
+        <table><thead><tr><th>Kode</th><th>Rekening</th><th>Akad</th><th>Plafon</th><th>SLIK</th><th>Verifikasi</th></tr></thead><tbody id="tabel-pembiayaan-spv"></tbody></table>
+    </div>
+
+    <div id="modul-BM" class="panel bm hidden">
+        <div class="panel-header"><h4>Meja Branch Manager — Final Approver</h4><span class="role-tag">KEPALA CABANG</span></div>
+        <h5 style="margin-bottom:6px; color:#5B21B6;">1. Antrean Otorisasi Limit Besar (&gt; Rp50 Jt)</h5>
+        <table><thead><tr><th>Kode</th><th>Modul</th><th>Aksi</th><th>Rekening</th><th>Nominal</th><th>Keputusan</th></tr></thead><tbody id="tabel-acc-bm"></tbody></table>
+        <h5 style="margin:14px 0 6px; color:#5B21B6;">2. Persetujuan Akhir Pencairan Pembiayaan</h5>
+        <table><thead><tr><th>Kode</th><th>Rekening</th><th>Akad</th><th>Plafon</th><th>Angsuran/Bln</th><th>Pencairan</th></tr></thead><tbody id="tabel-pembiayaan-bm"></tbody></table>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header"><h4>Data Rekening Nasabah &amp; Jurnal Transaksi Real-Time</h4><span class="role-tag">LIVE DATABASE</span></div>
+        <table><thead><tr><th>No. Rekening</th><th>CIF</th><th>Nama Nasabah</th><th>Produk Akad</th><th>Saldo</th><th>Status</th></tr></thead><tbody id="tabel-rekening"></tbody></table>
+        <h5 style="margin:16px 0 6px; color:#475569;">Log Jurnal Akuntansi &amp; Audit Trail</h5>
+        <table><thead><tr><th>Ref</th><th>Jenis</th><th>Rekening</th><th>Nominal</th><th>Jurnal (D/K)</th><th>Oleh</th></tr></thead><tbody id="tabel-jurnal"></tbody></table>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
